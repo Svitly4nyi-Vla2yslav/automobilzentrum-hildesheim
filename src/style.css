@@ -6,3 +6,4 @@
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline-color:var(--accent)}
 .form-fields input,.form-fields textarea,.form-fields select{scroll-margin-top:110px}
 .form-panel .step-caption{margin-top:0}
+.studio-credit{display:inline-flex;align-items:center;gap:8px}.studio-credit img{width:30px;height:30px;object-fit:contain}

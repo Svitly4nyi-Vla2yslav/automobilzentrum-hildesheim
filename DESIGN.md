@@ -12,3 +12,5 @@
 
 ## Provenance
 public/media/logo.webp, hero.webp, about.webp – existing AMZ website provided by client. hero-mobile.mp4 – user upload. Desktop stock 466102050 licensed and privately delivered; deploy as described in README. No reference site's media, source or logo shipped.
+
+VS Web Studio footer monogram: https://vs-web-studio.de/favicon-48x48.png (studio-owned branding).
