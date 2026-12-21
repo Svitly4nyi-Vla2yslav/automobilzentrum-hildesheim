@@ -1,0 +1,53 @@
+{
+  "name": "automobilzentrum-hildesheim",
+  "version": "1.0.0",
+  "description": "",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "server": "node server/index.js",
+    "test": "node --test server/*.test.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Svitly4nyi-Vla2yslav/automobilzentrum-hildesheim.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/Svitly4nyi-Vla2yslav/automobilzentrum-hildesheim/issues"
+  },
+  "homepage": "https://github.com/Svitly4nyi-Vla2yslav/automobilzentrum-hildesheim#readme",
+  "dependencies": {
+    "@phosphor-icons/react": "^2.1.10",
+    "connect-mongo": "^6.0.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "express-session": "^1.19.0",
+    "helmet": "^9.0.0",
+    "mongoose": "^9.13.6",
+    "motion": "^15.0.3",
+    "multer": "^2.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  },
+  "private": true
+}
