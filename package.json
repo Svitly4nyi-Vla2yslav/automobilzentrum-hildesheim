@@ -12,7 +12,8 @@
     "server": "node server/index.js",
     "test": "node --test server/*.test.js",
     "test:browser": "node tests/smoke.mjs",
-    "test:intro": "node tests/intro.mjs"
+    "test:intro": "node tests/intro.mjs",
+    "test:home": "node tests/home.mjs"
   },
   "repository": {
     "type": "git",
