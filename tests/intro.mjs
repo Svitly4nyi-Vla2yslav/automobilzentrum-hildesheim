@@ -1,0 +1,67 @@
+import { chromium } from 'playwright';
+import { createServer } from 'vite';
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+
+const server = await createServer({ server: { host: '127.0.0.1', port: 5182 } });
+await server.listen();
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH || undefined,
+  headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'],
+});
+try {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    const page = await browser.newPage({ viewport });
+    await page.route('**/api/vehicles', route => route.fulfill({ json: [] }));
+    await page.goto('http://127.0.0.1:5182/');
+    await page.locator('.intro').waitFor();
+    await page.locator('.intro-logo').evaluate(img => img.decode());
+    const video = page.locator('.hero-film');
+    assert.match(await video.getAttribute('src'), viewport.width > 850 ? /automotive-loop\.webm$/ : /hero-mobile\.mp4$/);
+    assert.equal(await video.evaluate(v => v.muted && v.loop && v.playsInline), true);
+    await video.evaluate(video => {
+      if (video.readyState >= 2) return;
+      return new Promise((resolve, reject) => {
+        video.addEventListener('loadeddata', resolve, { once: true });
+        video.addEventListener('error', reject, { once: true });
+      });
+    });
+    if (process.env.CAPTURE_INTRO) {
+      const dir = `/tmp/amz-intro/normal/${viewport.width}`;
+      await mkdir(dir, { recursive: true });
+      // Freeze only the intro's actual CSS animations at each choreography beat.
+      for (const time of [0, 400, 1400, 1900, 2200, 2400, 2700, 2760, 2920, 3190, 3500]) {
+        await page.locator('.intro').evaluate((intro, time) => {
+          intro.getAnimations({ subtree: true }).forEach(a => { a.pause(); a.currentTime = time; });
+        }, time);
+        await page.waitForTimeout(25);
+        await page.screenshot({ path: `${dir}/${String(time).padStart(4,'0')}.png` });
+      }
+    }
+    await page.locator('.intro').waitFor({ state: 'detached', timeout: 5000 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), viewport.width);
+    await page.getByRole('button', { name: 'Video pausieren' }).click();
+    await page.waitForFunction(() => document.querySelector('.hero-film').paused);
+    await page.getByRole('button', { name: 'Video abspielen' }).click();
+    await page.waitForFunction(() => !document.querySelector('.hero-film').paused);
+    console.log(`Passed intro, responsive media and playback: ${viewport.width}`);
+    await page.close();
+
+    const reduced = await browser.newPage({ viewport, reducedMotion: 'reduce' });
+    await reduced.route('**/api/vehicles', route => route.fulfill({ json: [] }));
+    await reduced.goto('http://127.0.0.1:5182/');
+    await reduced.getByRole('heading', { name: 'Ihr nächster Wagen. Ihr gutes Gefühl.' }).waitFor();
+    assert.equal(await reduced.locator('.intro').count(), 0);
+    assert.equal(await reduced.locator('.hero-film').count(), 0);
+    if (process.env.CAPTURE_INTRO) {
+      const dir = `/tmp/amz-intro/reduced/${viewport.width}`;
+      await mkdir(dir, { recursive: true });
+      await reduced.screenshot({ path: `${dir}/0000.png` });
+    }
+    await reduced.close();
+    console.log(`Passed reduced motion: ${viewport.width}`);
+  }
+} finally {
+  await browser.close();
+  await server.close();
+}

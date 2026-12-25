@@ -28,9 +28,11 @@ Für den produktiven Server APP_ORIGIN auf die tatsächliche HTTPS-Origin setzen
 
 ## Medien
 
-Mobile Hero: vom Auftraggeber in diesem Gespräch bereitgestelltes MP4, 480 × 848, 17,53 s. Logo, Hero-Fallback und About-Foto aus dem bisherigen AMZ-Auftritt. Rechte vor öffentlichem Rollout bestätigen.
+Mobile Hero: vom Auftraggeber bereitgestelltes vertikales MP4. Desktop Hero: bereitgestellte `public/media/automotive-loop.webm` (VP9, 1920 × 1080, 10,92 s). Beide Videos sind stumm, stoppbar und werden außerhalb des Viewports pausiert. Das Titelbild bleibt als Fallback erhalten. Bei reduzierter Bewegung werden keine Hintergrundvideos abgespielt.
 
-Desktop Hero: Adobe Stock 466102050, HD erworben; Original in der privaten Medienablage halten, nicht als frei redistributierbare Datei im öffentlichen Git-Repository. Für die eigene lizenzierte Website eine weboptimierte MP4-Datei als `public/media/hero-desktop.mp4` bereitstellen und `VITE_DESKTOP_VIDEO=/media/hero-desktop.mp4` in .env.local setzen. Ohne Variable erscheint das eigene Titelbild. Beim Wechsel der Bildschirmgröße wird nur die passende Videoquelle verwendet. Video ist stumm, stoppbar und wird außerhalb des Viewports pausiert.
+Logo: neues vom Auftraggeber bereitgestelltes transparentes AMZ-WebP. Die 3,6-Sekunden-Introanimation nutzt dieselbe Grafik für die Scheinwerfer, das Emblem und die wachsende Aussparung, durch die die bereits gerenderte Website sichtbar wird. Klick, Escape oder Tab überspringen sie; reduzierte Bewegung deaktiviert sie. Rechte vor öffentlichem Rollout bestätigen.
+
+Das früher lizenzierte Adobe-Stock-Video wird nicht im Repository bereitgestellt oder aktuell verwendet.
 
 ## Stand
 
