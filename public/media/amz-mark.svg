@@ -1,5 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="AMZ A-Monogramm">
-  <path fill="#48B6FF" d="M5 89 39 12h20L43 49 24 89Z"/>
-  <path fill="#48B6FF" d="m60 12 35 77H75L63 62H40l7-16h10l-7-17Z"/>
-  <path fill="#A2D8FF" d="m40 66 19 0-5 10H35Z"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90"><title>AMZ – A</title><defs><linearGradient id="blue" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#69e4ff"/><stop offset=".45" stop-color="#169afa"/><stop offset="1" stop-color="#004db5"/></linearGradient><linearGradient id="gold"><stop stop-color="#fff5a0"/><stop offset="1" stop-color="#ffb800"/></linearGradient></defs><path d="M4 82 66 8 83 7 98 72 79 75 68 27 35 65Z" fill="url(#blue)"/><path d="M4 82Q47 47 112 39L46 58Z" fill="url(#blue)"/><path d="M1 88Q43 60 85 51L39 79Z" fill="url(#gold)"/></svg>

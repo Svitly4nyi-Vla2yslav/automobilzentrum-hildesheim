@@ -15,7 +15,7 @@ try {
     await page.route('**/api/vehicles', route => route.fulfill({ json: [] }));
     await page.goto('http://127.0.0.1:5182/');
     await page.locator('.intro').waitFor();
-    await page.locator('.intro-logo').evaluate(img => img.decode());
+    await page.locator('.parking-art img').evaluateAll(imgs => Promise.all(imgs.map(img => img.decode())));
     const video = page.locator('.hero-film');
     assert.match(await video.getAttribute('src'), viewport.width > 850 ? /automotive-loop\.webm$/ : /hero-mobile\.mp4$/);
     assert.equal(await video.evaluate(v => v.muted && v.loop && v.playsInline), true);
@@ -27,22 +27,24 @@ try {
       });
     });
     if (process.env.CAPTURE_INTRO) {
-      const dir = `/tmp/amz-intro/normal/${viewport.width}`;
+      const dir = `/tmp/amz-parking-qa/normal/${viewport.width}`;
       await mkdir(dir, { recursive: true });
       // Freeze only the intro's actual CSS animations at each choreography beat.
-      for (const time of [0, 400, 1400, 1900, 2200, 2400, 2700, 2760, 2920, 3190, 3500]) {
-        await page.locator('.intro').evaluate((intro, time) => {
+      for (const time of [0, 400, 900, 1400, 1900, 2300, 2600, 2850, 3100, 3350]) {
+        const captured = await page.evaluate(time => {
+          const intro = document.querySelector('.intro');
+          if (!intro) return false;
           intro.getAnimations({ subtree: true }).forEach(a => { a.pause(); a.currentTime = time; });
+          return true;
         }, time);
+        if (!captured) break;
         await page.waitForTimeout(25);
         await page.screenshot({ path: `${dir}/${String(time).padStart(4,'0')}.png` });
       }
     }
     await page.locator('.intro').waitFor({ state: 'detached', timeout: 5000 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), viewport.width);
-    await page.getByRole('button', { name: 'Video pausieren' }).click();
-    await page.waitForFunction(() => document.querySelector('.hero-film').paused);
-    await page.getByRole('button', { name: 'Video abspielen' }).click();
+    assert.equal(await page.getByRole('button', { name: /pausieren|abspielen|Automatik starten/i }).count(),0);
     await page.waitForFunction(() => !document.querySelector('.hero-film').paused);
     console.log(`Passed intro, responsive media and playback: ${viewport.width}`);
     await page.close();
@@ -54,7 +56,7 @@ try {
     assert.equal(await reduced.locator('.intro').count(), 0);
     assert.equal(await reduced.locator('.hero-film').count(), 0);
     if (process.env.CAPTURE_INTRO) {
-      const dir = `/tmp/amz-intro/reduced/${viewport.width}`;
+      const dir = `/tmp/amz-parking-qa/reduced/${viewport.width}`;
       await mkdir(dir, { recursive: true });
       await reduced.screenshot({ path: `${dir}/0000.png` });
     }

@@ -1,13 +1,13 @@
 # Automobilzentrum Hildesheim – Design
 
-**Direction contract.** Local automotive showroom, cinematic and personal, not a clone of another dealer. The public surface persuades through vehicle media and clear routes; the staff surface operates through compact tables, status and forms. Full-screen photo/film with bottom-left headline and two high contrast actions. Signature interaction: the emblem’s own electric-blue headlights pull back into the shield, then its silhouette opens onto the live site. Seed: none (pinned), cinematic reference requested.
+**Direction contract.** Local automotive showroom, cinematic and personal, not a clone of another dealer. The public surface persuades through vehicle media and clear routes; the staff surface operates through compact tables, status and forms. Full-screen photo/film with bottom-left headline and two high contrast actions. Signature interaction: the supplied new AMZ silhouette parks from the right and its golden underline from the left, while the text remains stationary; a center aperture opens into the live site. Seed: none (pinned), cinematic reference requested.
 
 ## Tokens
 - canvas deep graphite/navy #0c131d; panel #17222e; white #eff3f8; muted #a9bacb; accent blue #50b9ff from chrome/blue AMZ mark; paper #e9edf0.
 - Typeface: self-hosted Manrope variable (OFL), with typography tightened to 4.75rem maximum public hero heading and 3.35rem sections.
-- Actions: solid square-edged accent, clear ghost secondary; borders 1px translucent; no glows except intro sweep.
-- Spacing: section 90px desktop / 65px mobile; 6% gutters; split image/text panels, alternating surfaces.
-- Motion: reveal .85s expo; hover zoom 1.2s; header backdrop .4s; menu wipe .5s; first-load intro 3.6s (large initial blurred headlights slowly focus, draw into the supplied shield, then silhouette aperture); marquees 64s, paused on hover or button; reduced motion available. Responsive image/video and forms.
+- Actions: solid rounded accent, clear ghost secondary; borders 1px translucent; no glows except intro sweep.
+- Spacing: section 90px desktop / 65px mobile; 6% gutters; full-bleed photographic backgrounds with feathered edges, darker text overlays and softly rounded surfaces.
+- Motion: reveal .85s expo; hover zoom 1.2s; header backdrop .4s; menu wipe .5s; first-load intro 3.4s (three supplied layers assemble, then aperture reveal); brand and review marquee autoplay without visible pause buttons; drag/swipe, arrow controls, keyboard and reduced motion are supported for reviews. Responsive image/video and forms.
 - Staff: bright practical work surface with dark navigation, standard form controls and compact tables.
 
 ## Provenance

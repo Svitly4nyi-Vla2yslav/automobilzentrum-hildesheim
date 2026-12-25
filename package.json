@@ -13,7 +13,8 @@
     "test": "node --test server/*.test.js",
     "test:browser": "node tests/smoke.mjs",
     "test:intro": "node tests/intro.mjs",
-    "test:home": "node tests/home.mjs"
+    "test:home": "node tests/home.mjs",
+    "test:reviews": "node tests/reviews.mjs"
   },
   "repository": {
     "type": "git",

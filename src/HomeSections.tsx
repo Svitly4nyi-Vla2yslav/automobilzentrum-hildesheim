@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
-import {ArrowUpRight, ArrowRight, ArrowLeft, Phone, EnvelopeSimple, MapPin, Clock, Star, Check, WhatsappLogo, InstagramLogo, Pause, Play, ClipboardText, CreditCard, ArrowsLeftRight, Wrench, Truck} from '@phosphor-icons/react';
+import {ArrowUpRight, ArrowRight, ArrowLeft, Phone, EnvelopeSimple, MapPin, Clock, Star, Check, WhatsappLogo, InstagramLogo, ClipboardText, CreditCard, ArrowsLeftRight, Wrench, Truck} from '@phosphor-icons/react';
 import {useReducedMotion} from 'motion/react';
 import {api} from './types';
 import {dealer, openingHours, brandLogos} from './dealer';
@@ -20,7 +20,6 @@ export function SocialLinks({header=false, disabled=false}:{header?:boolean;disa
 export function BrandMarquee() {
   const ref = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
-  const [paused,setPaused] = useState(false);
   const [visible,setVisible] = useState(true);
   useEffect(()=>{
     const el=ref.current;if(!el)return;
@@ -28,10 +27,10 @@ export function BrandMarquee() {
     obs.observe(el);return()=>obs.disconnect();
   },[]);
   return <div ref={ref} className="marquee-wrap">
-    <div className={'marquee '+(paused||!visible||reduced?'paused':'')} aria-label="Fahrzeugmarken im Angebot und auf Anfrage">
+    <div className={'marquee '+(!visible||reduced?'paused':'')} aria-label="Fahrzeugmarken im Angebot und auf Anfrage">
       <div className="brand-track">{[0,1].map(copy=><div className="brand-group" key={copy} aria-hidden={copy===1}>{brandLogos.map(([name,slug])=><span key={slug} className="brand-item"><img src={'/media/brands/'+slug+'.svg'} alt="" loading="lazy" decoding="async"/><span>{name}</span></span>)}</div>)}</div>
     </div>
-    {!reduced&&<button className="marquee-button" onClick={()=>setPaused(!paused)} aria-label={paused?'Markenanimation starten':'Markenanimation pausieren'}>{paused?<Play size={16}/>:<Pause size={16}/>}</button>}
+
   </div>;
 }
 
@@ -47,7 +46,7 @@ export function PurchaseServices() {
   return <section className="section purchase-services" id="leistungen">
     <div className="section-head"><div><h2>Alles rund um den Autokauf.</h2><p>Von der ersten Beratung bis zur Übergabe – wir helfen Ihnen bei den nächsten Schritten.</p></div><Link className="button outline" to="/leistungen">Alle Leistungen <ArrowUpRight size={20}/></Link></div>
     <div className="purchase-layout">
-      <figure className="purchase-image"><img src="/media/purchase-key.jpg" alt="Autoschlüssel in einer Hand" loading="lazy"/><figcaption>Symbolbild · Fahrzeugübergabe</figcaption></figure>
+      <figure className="purchase-image"><img src="/media/branded-purchase.webp" alt="KI-Symbolbild Autoschlüssel mit AMZ-Markenzeichen" loading="lazy"/><figcaption>KI-Symbolbild · Fahrzeugübergabe</figcaption></figure>
       <div className="purchase-list">{purchaseServices.map(([Icon,title,desc,to])=><Link className="purchase-row" to={to} key={title}><Icon className="purchase-icon" size={27} weight="light"/><div><h3>{title}</h3><p>{desc}</p></div><ArrowUpRight size={22} className="purchase-arrow"/></Link>)}</div>
     </div>
   </section>;
@@ -60,14 +59,53 @@ const reviewTopics = [
   ['M. B.','26.01.2026','Transparenz, Beratung, Zeit, Ehrlichkeit'],
 ] as const;
 export function Reviews() {
-  const track=useRef<HTMLDivElement>(null);
+  const track=useRef<HTMLDivElement>(null),group=useRef<HTMLDivElement>(null);
   const reduced=useReducedMotion();
-  const scroll=(direction:number)=>{const el=track.current;if(!el)return;el.scrollBy({left:direction*((el.firstElementChild?.getBoundingClientRect().width||300)+18),behavior:reduced?'instant':'smooth'})};
+  const interacting=useRef(false),resumeAt=useRef(0),position=useRef(0);
+  const drag=useRef<{x:number,left:number}|null>(null);
+  const offset=(value:number)=>{
+    const el=track.current,width=group.current?.offsetWidth||0;if(!el)return;
+    const next=!reduced&&width>0?((value%width)+width)%width:value;
+    el.scrollLeft=next;position.current=el.scrollLeft;
+  };
+  const scroll=(direction:number)=>{
+    const el=track.current;if(!el)return;
+    resumeAt.current=performance.now()+2200;
+    offset(el.scrollLeft+direction*((group.current?.firstElementChild?.getBoundingClientRect().width||300)+18));
+  };
+  useEffect(()=>{
+    const el=track.current;if(!el||reduced)return;
+    let visible=false,frame=0,last=0;
+    const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting});
+    observer.observe(el);
+    const tick=(time:number)=>{
+      const dt=last?Math.min(time-last,48):0;last=time;
+      if(visible&&!document.hidden&&!interacting.current&&time>=resumeAt.current&&!el.contains(document.activeElement)){
+        const width=group.current?.offsetWidth||0;
+        if(width){position.current=(position.current+dt*.026)%width;el.scrollLeft=position.current}
+      } else position.current=el.scrollLeft;
+      frame=requestAnimationFrame(tick);
+    };
+    frame=requestAnimationFrame(tick);
+    return()=>{cancelAnimationFrame(frame);observer.disconnect()};
+  },[reduced]);
+  const endDrag=(event:React.PointerEvent<HTMLDivElement>)=>{
+    if(event.currentTarget.hasPointerCapture(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId);
+    drag.current=null;interacting.current=false;resumeAt.current=performance.now()+1800;
+    position.current=event.currentTarget.scrollLeft;
+  };
   return <section className="section reviews" id="bewertungen">
     <div className="section-head"><div><h2>Was unsere Kunden sagen.</h2><p>Ausgewählte Stimmen von Fahrzeugkäufern auf mobile.de.</p></div>
       <a className="google-rating" href={dealer.maps} target="_blank" rel="noreferrer"><img src="/media/brands/google.svg" alt="Google"/><div><strong>{dealer.rating.toLocaleString('de-DE',{minimumFractionDigits:1})} <span className="rating-stars" aria-label="Bewertung 4,9 von 5">{Array.from({length:5},(_,i)=><Star key={i} size={16} weight="fill"/>)}</span></strong><span>{dealer.reviewCount} Google-Bewertungen <ArrowUpRight size={14}/></span><small>Stand {dealer.reviewDate}</small></div></a>
     </div>
-    <div className="review-track" ref={track} aria-label="Auszüge aus Kundenbewertungen auf mobile.de">{reviewTopics.map(([name,date,quote])=><article className="review-card" key={name}><span className="rating-stars" aria-label="5 von 5 Sternen">{Array.from({length:5},(_,i)=><Star key={i} size={16} weight="fill"/>)}</span><blockquote>„{quote}“</blockquote><div className="review-byline"><strong>{name}</strong><span>mobile.de · {date}</span></div></article>)}</div>
+    <div className="review-track" ref={track} role="region" aria-label="Kundenbewertungen – horizontal verschieben" tabIndex={0}
+      onKeyDown={e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();scroll(e.key==='ArrowRight'?1:-1)}}}
+      onPointerDown={e=>{interacting.current=true;resumeAt.current=performance.now()+1800;if(e.pointerType==='mouse'&&e.button===0){e.preventDefault();drag.current={x:e.clientX,left:e.currentTarget.scrollLeft};e.currentTarget.setPointerCapture(e.pointerId)}}}
+      onPointerMove={e=>{const state=drag.current;if(!state)return;const delta=e.clientX-state.x;if(Math.abs(delta)>3)offset(state.left-delta)}}
+      onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={()=>{drag.current=null;interacting.current=false;resumeAt.current=performance.now()+1800}}
+      onWheel={()=>{resumeAt.current=performance.now()+1500}}>
+      {(reduced?[0]:[0,1]).map(copy=><div key={copy} ref={copy===0?group:undefined} className="review-group" aria-hidden={copy===1}>{reviewTopics.map(([name,date,quote])=><article className="review-card" key={name}><span className="rating-stars" aria-label="5 von 5 Sternen">{Array.from({length:5},(_,i)=><Star key={i} size={16} weight="fill"/>)}</span><blockquote>„{quote}“</blockquote><div className="review-byline"><strong>{name}</strong><span>mobile.de · {date}</span></div></article>)}</div>)}
+    </div>
     <div className="review-footer"><a href={dealer.reviews} target="_blank" rel="noreferrer">Ausgewählte Rezensionen (Auszüge) · Alle Bewertungen auf mobile.de <ArrowUpRight size={16}/></a><div className="carousel-actions"><button aria-label="Vorherige Bewertung" onClick={()=>scroll(-1)}><ArrowLeft/></button><button aria-label="Nächste Bewertung" onClick={()=>scroll(1)}><ArrowRight/></button></div></div>
   </section>;
 }

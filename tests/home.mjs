@@ -22,12 +22,15 @@ try {
   assert.match(await page.locator('.google-rating').innerText(),/42 Google-Bewertungen/);
   assert.equal(await page.locator('.review-card').count(),4);
   if(process.env.CAPTURE_HOME){
-    const dir='/tmp/amz-refresh';await mkdir(dir,{recursive:true});
+    const dir='/tmp/amz-parking-home';await mkdir(dir,{recursive:true});
     await page.screenshot({path:dir+'/top-'+viewport.width+'.png'});
     await page.locator('footer').scrollIntoViewIfNeeded();
     await page.screenshot({path:dir+'/home-'+viewport.width+'.png',fullPage:true});
   }
   const form=page.locator('.home-contact-form form');
+  const fieldStyle=await form.getByLabel('Vorname').evaluate(el=>{const s=getComputedStyle(el);return [s.borderTopWidth,s.borderBottomWidth,s.backgroundColor]});
+  assert.deepEqual(fieldStyle,['0px','1px','rgba(0, 0, 0, 0)']);
+  assert.equal(await page.getByRole('button',{name:/pausieren|abspielen|Automatik starten/i}).count(),0);
   await form.getByLabel('Vorname').fill('Test');
   await form.getByLabel('Nachname').fill('Kunde');
   await form.getByLabel('E-Mail').fill('test@example.com');
