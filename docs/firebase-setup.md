@@ -1,0 +1,32 @@
+# Firebase – Automobilzentrum Hildesheim
+
+## Architektur
+- Cloud Firestore: `vehicles/{vehicleId}`, `inquiries/{anonymousUid}`, `staff/{uid}`.
+- Firebase Authentication: E-Mail/Passwort für Mitarbeiter und anonyme Identität für einzelne Kundenanfragen.
+- Cloud Storage: `vehicles/{vehicleId}/{photo}` und getrennt `inquiryUploads/{uid}/{slot}`. Kundenbilder werden nur über einen autorisierten Mitarbeiter-Download abgerufen, nicht über öffentlich ausgegebene Download-URLs.
+- Die neue Integration verwendet das modulare Web SDK. Express/MongoDB bleibt als alternative Betriebsart erhalten (`VITE_DATA_MODE=express`); keine automatische Datenmigration zwischen den Systemen.
+- Ohne Backend-Konfiguration zeigt die statische Vorschau sechs ausdrücklich als Beispiele markierte Fahrzeuge; keine Anfragen oder Mitarbeiteraktionen werden lokal vorgetäuscht oder in localStorage gespeichert.
+
+## Einrichtung durch den Projektinhaber
+1. Firebase Console → bestehendes AMZ-Projekt öffnen. Firestore in Production Mode erstellen, sofern noch nicht vorhanden; für neue Ressourcen eine geeignete EU-Region auswählen. Keine vorhandene Datenbank überschreiben oder Region unüberlegt wechseln.
+2. Authentication → Sign-in method → Email/Password und Anonymous aktivieren. Mitarbeiter nur persönlich provisionieren: Users → Add user, individuelle E-Mail und sicheres Passwort. UID kopieren, in Firestore eine Collection `staff` und ein Dokument mit der UID als Dokument-ID und Feld `role` (String, `owner` oder `employee`) erstellen. Keine öffentlichen Anmeldungen als Mitarbeiter. Rolle entfernen, um Zugriff zu widerrufen.
+3. Storage einrichten (Blaze mit Billing-Konto erforderlich; vor Aktivierung Kosten prüfen und Budgetwarnungen setzen, diese sind keine harte Kostengrenze). Bestehenden Bucket nicht ersetzen. Den Bucket-Namen exakt aus der Web-App-Konfiguration übernehmen.
+4. Vor öffentlicher Verbindung die Regeln mit einem autorisierten Projektkonto bereitstellen. Projekt-ID sorgfältig prüfen, vorhandene Regeln vergleichen und sichern:
+   ```bash
+   npm install
+   npx firebase-tools login
+   npx firebase-tools deploy --project YOUR_PROJECT_ID --only firestore:rules,storage
+   ```
+   Bei der Storage-Regelbereitstellung die erforderliche IAM-Freigabe für Firestore-Zugriffe bestätigen. Die Regeln sind standardmäßig geschlossen; öffentliche Fahrzeugabfragen nur auf verfügbare Fahrzeuge.
+5. Storage-CORS für autorisierte Browser-Downloads: `firebase-cors.json` um den endgültigen Produktions-Origin ergänzen; lokale Origins für Produktion entfernen, falls nicht benötigt. Mit autorisiertem Google Cloud CLI-Konto: `gcloud storage buckets update gs://EXACT_BUCKET --cors-file=firebase-cors.json`.
+6. Project settings → Your apps → Web app → SDK configuration. Die folgenden öffentlichen Konfigurationswerte in Netlify Site configuration → Environment variables (Build scope) eintragen und neu deployen. Für lokale Entwicklung analog in der ignorierten `.env.local` aus `.env.example`.
+   - `VITE_DATA_MODE=firebase`
+   - `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_APP_ID`, `VITE_FIREBASE_MESSAGING_SENDER_ID`
+   - Web-App-Konfiguration ist öffentlich; niemals Service-Account-Schlüssel, Passwörter oder private Schlüssel eintragen oder committen.
+7. App Check → Web-App mit reCAPTCHA Enterprise registrieren, `VITE_FIREBASE_APPCHECK_SITE_KEY` setzen, Domains korrekt registrieren. Erst nach Funktionsprüfung App Check für Firestore und Storage erzwingen. Anonyme Uploads benötigen zusätzlich eine belastbare Abuse-/Rate-Limit-Strategie (z.B. serverseitiger Endpunkt mit IP-/Nutzerlimits); 8 Fotos und eine Anfrage je UID begrenzen nicht die Zahl neu angelegter anonymer Konten. Keine echte Kundendaten in diese Vorschau laden, bevor Sicherheit, Aufbewahrung, Datenschutzinformationen und Löschprozesse geprüft sind.
+8. Auf `/admin` mit dem persönlichen Owner-Konto anmelden. Unter Fahrzeuge wahlweise „6 Beispielfahrzeuge anlegen“ nutzen; Beispiele sind ausdrücklich markiert. Bestehende IDs werden nicht überschrieben. Echte Angebote manuell anlegen, Fotos hochladen, Status Verfügbar setzen. Die generierten Symbolbilder sind **keine Originalbilder der angebotenen Autos** und werden entsprechend gekennzeichnet.
+9. Vor Freigabe mit Testdaten ausführen: Gast kann nur verfügbare Fahrzeuge lesen; Gast kann keine fremden Anfragen/Fotos lesen oder Fahrzeuge ändern; employee kann Fahrzeuge pflegen, aber nicht endgültig löschen; owner kann löschen; Kundenformular mit und ohne Foto; private Downloads; Status Archiv/Verkauft verschwindet öffentlich; Demo- und Originalfotos korrekt dargestellt. Emulatoren lokal: `npx firebase-tools emulators:start --project demo-amz`; `VITE_FIREBASE_EMULATORS=true` nur im Vite-Dev-Modus verwenden (Projekt-ID und übrige SDK-Werte für Emulatoren passend setzen).
+10. Für Produktion Backups, Aufbewahrung und Bereinigung verwaister Uploads, Löschung personenbezogener Daten, Projektzugriffsrollen und Billing-Überwachung einrichten. Die Portale mobile.de/AutoScout24/Kleinanzeigen bleiben noch nicht verbunden.
+
+## Bildregeln
+Bis zu 8 JPEG-, PNG- oder WebP-Dateien pro Fahrzeug bzw. Anfrage, je maximal 5 MiB. Dateisignatur wird im Client validiert; Firebase-Regeln prüfen serverseitig Dateigröße und Content-Type. Für ein öffentliches Produktionssystem zusätzlich serverseitige Bilddekodierung/Schadsoftwareprüfung und Metadatenentfernung vorsehen. Keine vertraulichen Dokumente auf Fahrzeugfotos aufnehmen. Öffentliche Katalogbilder sind bestimmungsgemäß öffentlich; bereits ausgegebene Download-Tokens sollten bei Bedarf widerrufen werden.

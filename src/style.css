@@ -443,3 +443,30 @@ header .menu-toggle{border-radius:50%}
 
 /* No tinted panel or divider behind the moving vehicle brands. */
 .marquee-wrap,.marquee-wrap .marquee{background:transparent;border:0}
+
+/* The header floats above the page; no opaque background even after scroll. */
+header,header.solid{background:transparent;backdrop-filter:none;border-color:transparent;box-shadow:none}
+.desktop-nav a,.header-social a,.menu-toggle{text-shadow:0 1px 9px #000b}
+.car-picture{position:relative}
+.vehicle-image-label{position:absolute;left:12px;bottom:12px;border-radius:20px;padding:5px 10px;background:#0a111de6;color:#edf4fc;font-size:11px;font-weight:650;z-index:1}
+.demo-label{display:inline-flex;margin:5px 0;color:#ffe589;background:#66501b55;padding:5px 10px;border-radius:99px;font-size:.73rem;font-weight:700}
+.vehicle-detail-image{position:relative}.vehicle-detail-image img{width:100%;height:auto;object-fit:cover;border-radius:18px}
+.photo-upload{margin-top:22px;display:grid;gap:12px}.photo-upload .upload{margin:0;padding:24px 12px}.photo-upload>small{font-size:.77rem;color:#91a7bb}
+.photo-previews,.existing-photos{display:flex;gap:10px;flex-wrap:wrap}
+.photo-previews>div,.existing-photos>div{position:relative;width:116px;min-width:0}
+.photo-previews img,.existing-photos img{width:116px;height:78px;border-radius:10px;object-fit:cover;background:#172534}
+.photo-previews button,.existing-photos button{position:absolute;top:3px;right:3px;border:0;border-radius:50%;background:#101b28;color:#fff;display:grid;place-items:center;width:25px;height:25px;cursor:pointer}
+.photo-previews small{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;font-size:.66rem}
+.admin .admin-editor .photo-previews small,.admin .photo-upload>small{color:#455566}
+.admin-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:20px 0}
+.admin-table td img{width:90px;aspect-ratio:3/2;object-fit:cover;border-radius:8px}
+.admin-table .admin-vehicle-cell{display:flex;gap:12px;align-items:center;min-width:220px}
+.admin-table .admin-vehicle-cell span{display:block}.admin-actions{display:flex;gap:8px;flex-wrap:wrap}
+.admin-action{border:1px solid #bdc9d4;background:#fff;color:#152534;border-radius:8px;padding:8px 11px;cursor:pointer}
+.admin-action.danger{color:#a12727;border-color:#e4b7b7}
+.admin-editor .demo-label{color:#624900;background:#ffedab}
+.admin-notice{margin:15px 0;padding:13px;border:1px solid #c5a54f;border-radius:10px;color:#76540a;background:#fff5cb}
+.admin-login .admin-notice{color:#ffe7a4;background:#4b3b13;border-color:#8b6a2a}
+.catalog-demo-notice{margin:0 0 20px;color:#ffe4a0;font-size:.86rem}
+.car-meta strong small{font-size:.64rem;color:#c1b07c;font-weight:600}
+.car-meta strong{white-space:nowrap;line-height:1.6}

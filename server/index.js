@@ -19,7 +19,7 @@ app.use(helmet({contentSecurityPolicy:{directives:{defaultSrc:["'self'"],imgSrc:
 app.use(express.json({limit:'32kb'}));
 app.use('/api',session({name:'amz.sid',secret:SESSION_SECRET,store:MongoStore.create({mongoUrl:MONGODB_URI}),resave:false,saveUninitialized:false,cookie:{httpOnly:true,secure:prod,sameSite:'strict',maxAge:8*60*60*1000}}));
 app.use('/api',(req,res,next)=>{if(!['GET','HEAD','OPTIONS'].includes(req.method)&&req.get('origin')!==APP_ORIGIN)return res.status(403).json({error:'Ungültige Herkunft.'});next()});
-const Vehicle=mongoose.model('Vehicle',new mongoose.Schema({make:String,model:String,year:Number,mileage:Number,fuel:String,transmission:String,price:Number,power:Number,color:String,body:String,description:String,status:String,photos:[String]},{timestamps:true}));
+const Vehicle=mongoose.model('Vehicle',new mongoose.Schema({make:String,model:String,year:Number,mileage:Number,fuel:String,transmission:String,price:Number,power:Number,color:String,body:String,description:String,status:String,demo:{type:Boolean,default:false},photos:[String]},{timestamps:true}));
 const Inquiry=mongoose.model('Inquiry',new mongoose.Schema({kind:String,name:String,email:String,phone:String,data:mongoose.Schema.Types.Mixed,status:String,photos:[String],consentAt:Date},{timestamps:true}));
 const User=mongoose.model('User',new mongoose.Schema({username:{type:String,unique:true},passwordHash:String,role:{type:String,enum:['owner','employee']}},{timestamps:true}));
 await User.updateOne({username:ADMIN_USERNAME},{$setOnInsert:{passwordHash:ADMIN_PASSWORD_HASH,role:'owner'}},{upsert:true});
@@ -39,9 +39,25 @@ app.get('/api/vehicles/:id',validateId,async(req,res)=>{const v=await Vehicle.fi
 app.post('/api/inquiries',limit(15),upload,async(req,res)=>{const p=inquirySchema.parse(JSON.parse(req.body.payload));const d=p.data;if(p.kind==='ankauf'&&(!d.make||!d.model||!d.year||!d.mileage||!d.fuel||!d.condition))return res.status(400).json({error:'Bitte vervollständigen Sie die Fahrzeugdaten.'});if(p.kind!=='ankauf'&&!d.message?.trim())return res.status(400).json({error:'Bitte geben Sie Ihre Nachricht ein.'});const photos=await saveImages(req.files||[],privateMedia);try{await Inquiry.create({kind:p.kind,name:d.name,email:d.email,phone:d.phone,data:d,photos,status:'new',consentAt:new Date()});res.status(201).json({ok:true})}catch(e){await Promise.allSettled(photos.map(n=>unlink(path.join(privateMedia,n))));throw e}});
 app.use('/api/admin',auth);
 app.get('/api/admin/vehicles',async(req,res)=>res.json(await Vehicle.find().sort({createdAt:-1}).lean()));
-async function saveVehicle(req,res){const p=vehicleSchema.parse(JSON.parse(req.body.payload));const old=req.params.id?await Vehicle.findById(req.params.id):null;if(req.params.id&&!old)return res.status(404).json({error:'Nicht gefunden.'});const names=await saveImages(req.files||[],publicMedia);const photos=[...(old?.photos||[]),...names.map(n=>'/vehicle-media/'+n)];try{const v=old?await Vehicle.findByIdAndUpdate(old._id,{$set:{...p,photos}},{new:true}):await Vehicle.create({...p,photos});res.json(v)}catch(e){await Promise.allSettled(names.map(n=>unlink(path.join(publicMedia,n))));throw e}}
+async function saveVehicle(req,res){
+ const {photos:requested,...p}=vehicleSchema.parse(JSON.parse(req.body.payload));
+ const old=req.params.id?await Vehicle.findById(req.params.id):null;
+ if(req.params.id&&!old)return res.status(404).json({error:'Nicht gefunden.'});
+ const previous=old?.photos||[],kept=requested??previous;
+ if(kept.some(x=>!previous.includes(x))||new Set(kept).size!==kept.length||kept.length+(req.files||[]).length>8)return res.status(400).json({error:'Maximal acht gültige Fotos je Fahrzeug.'});
+ const names=await saveImages(req.files||[],publicMedia);
+ const photos=[...kept,...names.map(n=>'/vehicle-media/'+n)];
+ let v;try{v=old?await Vehicle.findByIdAndUpdate(old._id,{$set:{...p,photos}},{new:true}):await Vehicle.create({...p,photos})}catch(e){await Promise.allSettled(names.map(n=>unlink(path.join(publicMedia,n))));throw e}
+ await Promise.allSettled(previous.filter(n=>!kept.includes(n)).map(n=>unlink(path.join(publicMedia,path.basename(n)))));
+ res.json(v);
+}
 app.post('/api/admin/vehicles',upload,saveVehicle);
 app.patch('/api/admin/vehicles/:id',validateId,upload,saveVehicle);
+app.delete('/api/admin/vehicles/:id',validateId,async(req,res)=>{
+ if(req.session.user.role!=='owner')return res.status(403).json({error:'Nur der Inhaber darf Fahrzeuge löschen.'});
+ const v=await Vehicle.findByIdAndDelete(req.params.id);if(!v)return res.status(404).json({error:'Nicht gefunden.'});
+ await Promise.allSettled(v.photos.map(n=>unlink(path.join(publicMedia,path.basename(n)))));res.json({ok:true});
+});
 app.get('/api/admin/inquiries',async(req,res)=>res.json(await Inquiry.find().sort({createdAt:-1}).lean()));
 app.patch('/api/admin/inquiries/:id',validateId,async(req,res)=>{if(!['new','processing','closed'].includes(req.body.status))return res.status(400).json({error:'Ungültiger Status.'});const i=await Inquiry.findByIdAndUpdate(req.params.id,{status:req.body.status},{new:true});i?res.json(i):res.status(404).json({error:'Nicht gefunden.'})});
 app.get('/api/admin/inquiries/:id/photos/:index',validateId,async(req,res)=>{const i=await Inquiry.findById(req.params.id);const name=i?.photos[Number(req.params.index)];if(!name)return res.sendStatus(404);res.set('Cache-Control','private, no-store');res.sendFile(path.join(privateMedia,path.basename(name)))});

@@ -1,0 +1,78 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function role(r) {
+      return signedIn() && exists(/databases/$(database)/documents/staff/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role == r;
+    }
+    function staff() { return role('owner') || role('employee'); }
+    function anonymous() { return signedIn() && request.auth.token.firebase.sign_in_provider == 'anonymous'; }
+    function boundedString(v,n) { return v is string && v.size() <= n; }
+    function photoName(v) { return v is string && v.matches('^[a-f0-9-]{36}[.](jpg|png|webp)$'); }
+    function validPhotoList(p) {
+      return p is list && p.size() <= 8 && p.toSet().size() == p.size() &&
+        (p.size() < 1 || photoName(p[0])) && (p.size() < 2 || photoName(p[1])) &&
+        (p.size() < 3 || photoName(p[2])) && (p.size() < 4 || photoName(p[3])) &&
+        (p.size() < 5 || photoName(p[4])) && (p.size() < 6 || photoName(p[5])) &&
+        (p.size() < 7 || photoName(p[6])) && (p.size() < 8 || photoName(p[7]));
+    }
+    function validVehicle(d) {
+      return d.keys().hasOnly(['make','model','year','mileage','fuel','transmission','price','power','color','body','description','status','demo','photoPaths','createdAt','updatedAt']) &&
+        d.keys().hasAll(['make','model','year','mileage','fuel','transmission','price','power','color','body','description','status','demo','photoPaths','createdAt','updatedAt']) &&
+        boundedString(d.make,80) && d.make.size()>0 && boundedString(d.model,120) && d.model.size()>0 &&
+        d.year is int && d.year>=1900 && d.year<=2100 && d.mileage is int && d.mileage>=0 && d.mileage<=2000000 &&
+        d.price is number && d.price>=0 && d.price<=10000000 && d.power is int && d.power>=0 && d.power<=3000 &&
+        boundedString(d.fuel,40) && boundedString(d.transmission,40) && boundedString(d.color,80) &&
+        boundedString(d.body,80) && boundedString(d.description,10000) &&
+        d.status in ['available','reserved','sold','draft'] && d.demo is bool &&
+        validPhotoList(d.photoPaths) && d.createdAt is timestamp && d.updatedAt == request.time;
+    }
+    function validInquiryFields(d) {
+      return d is map && d.keys().hasOnly(['name','email','phone','topic','message','make','model','year','mileage','fuel','transmission','condition','price','budget','date','vehicle']) &&
+        d.keys().hasAll(['name','email']) && boundedString(d.name,160) && d.name.size()>0 &&
+        boundedString(d.email,160) && d.email.matches('^[^ @]+@[^ @]+[.][^ @]+$') &&
+        boundedString(d.get('phone',''),50) && boundedString(d.get('topic',''),160) &&
+        boundedString(d.get('message',''),3000) && boundedString(d.get('make',''),80) && boundedString(d.get('model',''),120) &&
+        boundedString(d.get('year',''),4) && boundedString(d.get('mileage',''),12) && boundedString(d.get('fuel',''),40) &&
+        boundedString(d.get('transmission',''),40) && boundedString(d.get('condition',''),80) &&
+        boundedString(d.get('price',''),16) && boundedString(d.get('budget',''),16) &&
+        boundedString(d.get('date',''),20) && boundedString(d.get('vehicle',''),160);
+    }
+    match /staff/{uid} {
+      // Only a Firebase project administrator can provision or revoke a staff role.
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+    match /vehicles/{id} {
+      allow get: if staff() || resource.data.status == 'available';
+      allow list: if staff() || (request.query.limit <= 100 && resource.data.status == 'available');
+      allow create: if staff() && validVehicle(request.resource.data) && request.resource.data.createdAt == request.time;
+      allow update: if staff() && validVehicle(request.resource.data) && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if role('owner');
+    }
+    match /inquiries/{uid} {
+      allow create: if anonymous() && request.auth.uid == uid &&
+        request.resource.data.keys().hasOnly(['kind','data','photos','status','consentAt','createdAt']) &&
+        request.resource.data.keys().hasAll(['kind','data','photos','status','consentAt','createdAt']) &&
+        request.resource.data.kind in ['ankauf','suchauftrag','kontakt'] &&
+        validInquiryFields(request.resource.data.data) &&
+        (request.resource.data.kind == 'ankauf' ?
+          request.resource.data.data.keys().hasAll(['make','model','year','mileage','fuel','condition']) &&
+          request.resource.data.data.make.size()>0 && request.resource.data.data.model.size()>0 &&
+          request.resource.data.data.year.matches('^[0-9]{4}$') && request.resource.data.data.mileage.matches('^[0-9]+$') &&
+          request.resource.data.data.fuel.size()>0 && request.resource.data.data.condition.size()>0 :
+          request.resource.data.data.get('message','').size()>0) &&
+        request.resource.data.photos is list && request.resource.data.photos.size() <= 8 &&
+        request.resource.data.photos.toSet().size() == request.resource.data.photos.size() &&
+        request.resource.data.photos.hasOnly(['0','1','2','3','4','5','6','7']) &&
+        request.resource.data.status == 'new' &&
+        request.resource.data.consentAt == request.time && request.resource.data.createdAt == request.time;
+      allow get, list: if staff();
+      allow update: if staff() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+        request.resource.data.status in ['new','processing','closed'];
+      allow delete: if role('owner');
+    }
+    match /{all=**} { allow read,write: if false; }
+  }
+}

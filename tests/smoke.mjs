@@ -8,7 +8,8 @@ try {
   const page=await browser.newPage({viewport});const errors=[];page.on('pageerror',e=>errors.push(e.message));
   // These are UI contract mocks, never actual personal data or a live server.
   await page.route('**/api/vehicles',r=>r.fulfill({json:[]}));
-  await page.route('**/api/inquiries',r=>r.fulfill({status:201,json:{ok:true}}));
+  let received=false;
+  await page.route('**/api/inquiries',r=>{received=r.request().postDataBuffer().includes(Buffer.from('filename="auto.png"'));return r.fulfill({status:201,json:{ok:true}})});
   await page.goto('http://127.0.0.1:5181/');
   await page.getByRole('heading',{name:'Ihr nächster Wagen. Ihr gutes Gefühl.'}).waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),viewport.width);
@@ -24,12 +25,15 @@ try {
   await page.getByRole('button',{name:'Weiter'}).click();
   await page.getByLabel('Fahrzeugzustand').selectOption('Gut');
   await page.getByRole('button',{name:'Weiter'}).click();
+  await page.locator('input[type=file]').setInputFiles({name:'auto.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jgQ8AAAAASUVORK5CYII=','base64')});
+  await page.getByText('1 / 8 Fotos').waitFor();
   await page.getByRole('button',{name:'Weiter'}).click();
   await page.getByLabel('Vor- und Nachname').fill('Test Kunde');
   await page.getByLabel('E-Mail').fill('test@example.com');
   await page.getByRole('checkbox').check();
   await page.getByRole('button',{name:'Anfrage senden'}).click();
   await page.getByRole('heading',{name:'Vielen Dank!'}).waitFor();
+  assert.equal(received,true,'Photo must be transmitted in multipart request');
   assert.deepEqual(errors,[]);
   console.log('Passed: responsive navigation and four-step inquiry',viewport.width);
   await page.close();

@@ -1,0 +1,39 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() { return request.auth != null; }
+    function staff() {
+      return signedIn() &&
+        firestore.exists(/databases/(default)/documents/staff/$(request.auth.uid)) &&
+        firestore.get(/databases/(default)/documents/staff/$(request.auth.uid)).data.role in ['owner','employee'];
+    }
+    function anonymous() { return signedIn() && request.auth.token.firebase.sign_in_provider == 'anonymous'; }
+    function validImage() {
+      return request.resource != null && request.resource.size >= 12 && request.resource.size <= 5*1024*1024 &&
+        request.resource.contentType in ['image/jpeg','image/png','image/webp'];
+    }
+    match /vehicles/{vehicleId}/{photo} {
+      // Available listing photographs are deliberately public; unpublished originals stay staff-only.
+      allow get: if staff() ||
+        (firestore.exists(/databases/(default)/documents/vehicles/$(vehicleId)) &&
+         firestore.get(/databases/(default)/documents/vehicles/$(vehicleId)).data.status == 'available' &&
+         photo in firestore.get(/databases/(default)/documents/vehicles/$(vehicleId)).data.photoPaths);
+      allow list: if false;
+      allow create: if staff() && photo.matches('^[a-f0-9-]{36}[.](jpg|png|webp)$') && validImage();
+      allow delete: if staff();
+      allow update: if false;
+    }
+    match /inquiryUploads/{uid}/{slot} {
+      // Guests may upload only eight numbered objects in their own namespace before sending their request.
+      // No guest has read access, even to their own upload. Private attachments are never public URLs.
+      allow create: if anonymous() && request.auth.uid == uid && slot.matches('^[0-7]$') &&
+        !firestore.exists(/databases/(default)/documents/inquiries/$(uid)) &&
+        validImage() && request.resource.contentDisposition == 'attachment';
+      allow delete: if staff() || (anonymous() && request.auth.uid == uid &&
+        !firestore.exists(/databases/(default)/documents/inquiries/$(uid)));
+      allow get: if staff();
+      allow list, update: if false;
+    }
+    match /{all=**} { allow read,write: if false; }
+  }
+}

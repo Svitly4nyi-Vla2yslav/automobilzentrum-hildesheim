@@ -1,0 +1,136 @@
+import {initializeApp,getApps} from 'firebase/app';
+import {getAuth,signInWithEmailAndPassword,signInAnonymously,signOut,browserSessionPersistence,setPersistence,connectAuthEmulator} from 'firebase/auth';
+import {getFirestore,collection,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,query,where,limit,startAfter,serverTimestamp,connectFirestoreEmulator,type QueryDocumentSnapshot,type QueryConstraint} from 'firebase/firestore';
+import {getStorage,ref,uploadBytes,deleteObject,getDownloadURL,getBlob,connectStorageEmulator} from 'firebase/storage';
+import {initializeAppCheck,ReCaptchaEnterpriseProvider} from 'firebase/app-check';
+import {z} from 'zod';
+import {firebaseConfig} from './firebaseConfig';
+import {demoVehicles} from './demoVehicles';
+import {assertImageBytes,validatePhotos} from './imageFiles';
+import type {Vehicle,Inquiry} from './types';
+
+const main=getApps().find(a=>a.name==='amz')||initializeApp(firebaseConfig,'amz');
+const guest=getApps().find(a=>a.name==='amz-inquiry')||initializeApp(firebaseConfig,'amz-inquiry');
+const auth=getAuth(main),guestAuth=getAuth(guest);
+const db=getFirestore(main),guestDb=getFirestore(guest);
+const storage=getStorage(main),guestStorage=getStorage(guest);
+if(import.meta.env.DEV&&import.meta.env.VITE_FIREBASE_EMULATORS==='true'){
+  for(const a of [auth,guestAuth]) connectAuthEmulator(a,'http://127.0.0.1:9099',{disableWarnings:true});
+  for(const d of [db,guestDb])connectFirestoreEmulator(d,'127.0.0.1',8080);
+  for(const s of [storage,guestStorage])connectStorageEmulator(s,'127.0.0.1',9199);
+}else if(import.meta.env.VITE_FIREBASE_APPCHECK_SITE_KEY){
+  for(const app of [main,guest])initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider(import.meta.env.VITE_FIREBASE_APPCHECK_SITE_KEY),isTokenAutoRefreshEnabled:true});
+}
+const ready=Promise.all([setPersistence(auth,browserSessionPersistence),setPersistence(guestAuth,browserSessionPersistence)]);
+const vehicleSchema=z.object({
+  make:z.string().trim().min(1).max(80),model:z.string().trim().min(1).max(120),year:z.number().int().min(1900).max(2100),mileage:z.number().int().min(0).max(2000000),
+  fuel:z.string().max(40),transmission:z.string().max(40),price:z.number().min(0).max(10000000),power:z.number().int().min(0).max(3000),color:z.string().max(80),body:z.string().max(80),description:z.string().max(10000),status:z.enum(['available','reserved','sold','draft']),demo:z.boolean().default(false),
+  photoPaths:z.array(z.string().regex(/^[a-f0-9-]{36}\.(jpg|png|webp)$/)).max(8).optional(),
+});
+const inquirySchema=z.object({kind:z.enum(['ankauf','suchauftrag','kontakt']),consent:z.literal(true),data:z.record(z.string().max(50),z.string().max(3000)).refine(d=>Object.keys(d).length<=25&&!!d.name?.trim()&&z.email().safeParse(d.email).success)});
+const bodyForm=(init?:RequestInit)=>{if(!(init?.body instanceof FormData))throw Error('Ungültige Eingabe.');const fd=init.body;return {payload:JSON.parse(String(fd.get('payload'))),files:fd.getAll('photos').filter((x):x is File=>x instanceof File)}};
+const jsonBody=(init?:RequestInit)=>JSON.parse(String(init?.body||'{}'));
+async function staff(){
+ await ready;await auth.authStateReady();
+ const u=auth.currentUser;if(!u||u.isAnonymous)throw Error('Bitte anmelden.');
+ const record=await getDoc(doc(db,'staff',u.uid));
+ const role=record.data()?.role;
+ if(!['owner','employee'].includes(role)){await signOut(auth);throw Error('Dieser Zugang ist nicht für die Verwaltung freigegeben.')}
+ return {username:u.email||u.uid,role,uid:u.uid};
+}
+async function owner(){const s=await staff();if(s.role!=='owner')throw Error('Nur der Inhaber darf diesen Vorgang ausführen.');return s}
+async function collect(name:string,...constraints:QueryConstraint[]){
+  const rows:QueryDocumentSnapshot[]=[];let cursor:QueryDocumentSnapshot|undefined;
+  do{const page=await getDocs(query(collection(db,name),...constraints,limit(100),...(cursor?[startAfter(cursor)]:[])));rows.push(...page.docs);cursor=page.size===100?page.docs.at(-1):undefined}while(cursor);
+  return rows;
+}
+async function viewVehicle(id:string,d:Record<string,any>):Promise<Vehicle>{
+  const paths:string[]=Array.isArray(d.photoPaths)?d.photoPaths:[];
+  // Retain index alignment if an image was lost or access was changed.
+  const photos=await Promise.all(paths.map(p=>getDownloadURL(ref(storage,'vehicles/'+id+'/'+p)).catch(()=>'')));
+  return {...d,_id:id,photos,photoPaths:paths,createdAt:d.createdAt?.toDate?.().toISOString()||''} as Vehicle;
+}
+async function saveVehicle(id:string|undefined,init?:RequestInit){
+  await staff();const {payload,files}=bodyForm(init),parsed=vehicleSchema.parse(payload);
+  const target=id?doc(db,'vehicles',id):doc(collection(db,'vehicles'));
+  const old=id?await getDoc(target):undefined;
+  if(id&&!old?.exists())throw Error('Fahrzeug nicht gefunden.');
+  const previous:string[]=old?.data()?.photoPaths||[];
+  const kept=parsed.photoPaths??previous;if(kept.some(p=>!previous.includes(p))||new Set(kept).size!==kept.length)throw Error('Ungültige Fotoauswahl.');
+  validatePhotos(files,kept.length);
+  const ext=await Promise.all(files.map(assertImageBytes)),uploaded:string[]=[];
+  try{
+    for(let i=0;i<files.length;i++){const name=crypto.randomUUID()+'.'+ext[i];await uploadBytes(ref(storage,'vehicles/'+target.id+'/'+name),files[i],{contentType:files[i].type});uploaded.push(name)}
+    const {photoPaths:_,...fields}=parsed;
+    await setDoc(target,{...fields,photoPaths:[...kept,...uploaded],createdAt:old?.data()?.createdAt||serverTimestamp(),updatedAt:serverTimestamp()});
+  }catch(e){await Promise.allSettled(uploaded.map(p=>deleteObject(ref(storage,'vehicles/'+target.id+'/'+p))));throw e}
+  await Promise.allSettled(previous.filter(p=>!kept.includes(p)).map(p=>deleteObject(ref(storage,'vehicles/'+target.id+'/'+p))));
+  return viewVehicle(target.id,(await getDoc(target)).data()!);
+}
+async function submitInquiry(init?:RequestInit){
+ const {payload,files}=bodyForm(init),p=inquirySchema.parse(payload),d=p.data;
+ if(p.kind==='ankauf'&&(!d.make||!d.model||!d.year||!d.mileage||!d.fuel||!d.condition))throw Error('Bitte vervollständigen Sie die Fahrzeugdaten.');
+ if(p.kind!=='ankauf'&&!d.message?.trim())throw Error('Bitte geben Sie Ihre Nachricht ein.');
+ validatePhotos(files);await Promise.all(files.map(assertImageBytes));
+ await ready;await guestAuth.authStateReady();
+ // A separate guest Auth instance leaves the employee's personal session untouched.
+ // One document and eight numbered files per anonymous UID. Fresh UID for each request.
+ if(guestAuth.currentUser)await signOut(guestAuth);
+ const u=(await signInAnonymously(guestAuth)).user,uploaded:string[]=[];
+ try{
+   for(let i=0;i<files.length;i++){const slot=String(i);await uploadBytes(ref(guestStorage,'inquiryUploads/'+u.uid+'/'+slot),files[i],{contentType:files[i].type,contentDisposition:'attachment'});uploaded.push(slot)}
+   await setDoc(doc(guestDb,'inquiries',u.uid),{kind:p.kind,data:d,photos:uploaded,status:'new',consentAt:serverTimestamp(),createdAt:serverTimestamp()});
+ }catch(e){await Promise.allSettled(uploaded.map(slot=>deleteObject(ref(guestStorage,'inquiryUploads/'+u.uid+'/'+slot))));throw e}
+ finally{await signOut(guestAuth).catch(()=>{})}
+ return {ok:true};
+}
+export async function downloadFirebaseInquiryPhoto(id:string,slot:string){
+ await staff();
+ const blob=await getBlob(ref(storage,'inquiryUploads/'+id+'/'+slot),5*1024*1024);
+ const extension=await assertImageBytes(blob);
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Fahrzeugfoto-'+slot+'.'+extension;a.click();setTimeout(()=>URL.revokeObjectURL(url),30_000);
+}
+export async function firebaseApi(url:string,init?:RequestInit):Promise<unknown>{
+ const method=init?.method||'GET';
+ if(url==='/vehicles'&&method==='GET'){
+  const rows=await collect('vehicles',where('status','==','available'));
+  const data=await Promise.all(rows.map(r=>viewVehicle(r.id,r.data())));return data.sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
+ }
+ if(url.startsWith('/vehicles/')&&method==='GET'){
+  const id=decodeURIComponent(url.slice('/vehicles/'.length)),r=await getDoc(doc(db,'vehicles',id));
+  if(!r.exists()||r.data().status!=='available')throw Error('Fahrzeug nicht gefunden.');return viewVehicle(id,r.data());
+ }
+ if(url==='/inquiries'&&method==='POST')return submitInquiry(init);
+ if(url==='/session')return staff();
+ if(url==='/login'&&method==='POST'){
+  await ready;const {username,password}=jsonBody(init);
+  await signInWithEmailAndPassword(auth,String(username).trim(),String(password));return staff();
+ }
+ if(url==='/logout'){await signOut(auth);return {ok:true}}
+ if(url==='/admin/seed'&&method==='POST'){
+  await owner();let count=0;
+  for(const v of demoVehicles){const target=doc(db,'vehicles',v._id);if((await getDoc(target)).exists())continue;const fields=vehicleSchema.parse(v);const {photoPaths:_,...rest}=fields;await setDoc(target,{...rest,photoPaths:[],createdAt:serverTimestamp(),updatedAt:serverTimestamp()});count++}
+  return {count};
+ }
+ if(url==='/admin/vehicles'&&method==='GET'){
+  await staff();const rows=await collect('vehicles');return Promise.all(rows.map(r=>viewVehicle(r.id,r.data())));
+ }
+ if(url==='/admin/vehicles'&&method==='POST')return saveVehicle(undefined,init);
+ if(url.startsWith('/admin/vehicles/')){
+  const id=decodeURIComponent(url.slice('/admin/vehicles/'.length));
+  if(method==='PATCH')return saveVehicle(id,init);
+  if(method==='DELETE'){
+   await owner();const target=doc(db,'vehicles',id),r=await getDoc(target);if(!r.exists())throw Error('Fahrzeug nicht gefunden.');
+   await deleteDoc(target);await Promise.allSettled((r.data().photoPaths||[]).map((p:string)=>deleteObject(ref(storage,'vehicles/'+id+'/'+p))));return {ok:true};
+  }
+ }
+ if(url==='/admin/inquiries'&&method==='GET'){
+  await staff();const rows=await collect('inquiries');
+  return rows.map(r=>{const d=r.data();return {_id:r.id,kind:d.kind,name:d.data.name,email:d.data.email,phone:d.data.phone,data:d.data,status:d.status,createdAt:d.createdAt?.toDate().toISOString()||'',photos:d.photos} as Inquiry}).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+ }
+ if(url.startsWith('/admin/inquiries/')&&method==='PATCH'){
+  await staff();const {status}=jsonBody(init);if(!['new','processing','closed'].includes(status))throw Error('Ungültiger Status.');
+  await updateDoc(doc(db,'inquiries',decodeURIComponent(url.slice('/admin/inquiries/'.length))),{status});return {ok:true};
+ }
+ throw Error('Nicht gefunden.');
+}

@@ -1,3 +1,4 @@
+import PhotoUpload from './PhotoUpload';
 import {useEffect, useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {ArrowUpRight, ArrowRight, ArrowLeft, Phone, EnvelopeSimple, MapPin, Clock, Star, Check, WhatsappLogo, InstagramLogo, ClipboardText, CreditCard, ArrowsLeftRight, Wrench, Truck} from '@phosphor-icons/react';
@@ -126,6 +127,7 @@ export function HomeContact() {
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState('');
   const [done,setDone]=useState(false);
+  const [photos,setPhotos]=useState<File[]>([]);
   async function submit(event:React.FormEvent<HTMLFormElement>) {
     event.preventDefault();if(busy)return;
     const form=event.currentTarget, values=new FormData(form);
@@ -133,8 +135,9 @@ export function HomeContact() {
     setBusy(true);setMessage('');
     try {
       const body=new FormData();body.append('payload',JSON.stringify({kind:'kontakt',data,consent:values.get('consent')==='on'}));
+      photos.forEach(photo=>body.append('photos',photo));
       await api('/inquiries',{method:'POST',body});
-      form.reset();setDone(true);
+      form.reset();setPhotos([]);setDone(true);
     } catch(error) {setMessage((error as Error).message)} finally {setBusy(false)}
   }
   return <section className="contact-section" id="kontakt">
@@ -142,7 +145,7 @@ export function HomeContact() {
       <div><h2>Kontakt zu uns.</h2><p className="contact-intro">Besichtigung, Probefahrt oder eine Frage? Wir freuen uns auf Ihre Nachricht.</p>
         <div className="home-contact-form">{done?<div role="status" className="contact-success"><Check size={40}/><h3>Vielen Dank!</h3><p>Ihre Anfrage ist eingegangen.</p><button className="button outline" onClick={()=>setDone(false)}>Weitere Nachricht <ArrowRight size={18}/></button></div>:<form onSubmit={submit}>
           <div className="form-fields"><label>Vorname *<input name="firstName" required autoComplete="given-name" maxLength={80}/></label><label>Nachname *<input name="lastName" required autoComplete="family-name" maxLength={80}/></label><label>E-Mail *<input name="email" type="email" required autoComplete="email" maxLength={160}/></label><label>Telefon (optional)<input name="phone" type="tel" autoComplete="tel" maxLength={50}/></label><label className="contact-wide">Ihr Anliegen<select name="topic" defaultValue="Allgemeine Anfrage"><option>Allgemeine Anfrage</option><option>Probefahrt / Termin</option><option>Fahrzeugkauf</option><option>Fahrzeugverkauf</option><option>Finanzierung</option><option>Service</option></select></label><label className="contact-wide">Nachricht *<textarea name="message" rows={4} required maxLength={3000}/></label></div>
-          <label className="consent"><input name="consent" type="checkbox" required/><span>Ich habe die <Link to="/datenschutz" target="_blank">Datenschutzhinweise</Link> zur Bearbeitung meiner Anfrage gelesen.</span></label>
+          <PhotoUpload files={photos} onChange={setPhotos}/><label className="consent"><input name="consent" type="checkbox" required/><span>Ich habe die <Link to="/datenschutz" target="_blank">Datenschutzhinweise</Link> zur Bearbeitung meiner Anfrage gelesen.</span></label>
           {message&&<p role="alert" className="error">{message}</p>}<button disabled={busy} className="button">{busy?'Wird gesendet …':'Nachricht senden'} <ArrowRight size={20}/></button>
         </form>}</div>
       </div>
