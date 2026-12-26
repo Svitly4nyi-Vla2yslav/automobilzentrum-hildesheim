@@ -92,3 +92,29 @@ VITE_FIREBASE_MESSAGING_SENDER_ID=...
 - https://firebase.google.com/docs/auth/web/anonymous-auth
 - https://firebase.google.com/docs/firestore/security/get-started
 - https://firebase.google.com/docs/storage/faqs-storage-changes-announced-sept-2024
+
+## 9. Як запустити вже зареєстрований AMZ-проєкт у VS Code
+
+У корені репозиторію відкрий Terminal (PowerShell у Windows):
+
+```powershell
+git pull --ff-only
+npm ci
+Copy-Item .env.example .env.local
+npm run dev
+```
+
+Команда Copy-Item призначена лише для першого запуску, якщо `.env.local` ще не існує. В іншому разі збережи його та додай відсутні VITE_FIREBASE-змінні із прикладу вручну.
+
+Web App вже зареєстрований під Project ID `automobilzentrum-hildesheim`, а `.firebaserc` вказує саме на цей проєкт. У прикладі наведено відкриті ідентифікатори вебзастосунку; це не пароль, не адміністративний ключ і не надає права доступу до приватних даних. Локальний файл `.env.local` не відправляється в GitHub.
+
+Для Firebase CLI з авторизованого акаунта можна явно обрати проєкт:
+
+```powershell
+npx firebase-tools login
+npx firebase-tools use automobilzentrum-hildesheim
+```
+
+Netlify залишається хостингом публічного сайту. Для переключення робочого сайту з демонстрації на Firebase потрібні створене сховище, опубліковані правила, персональний запис owner та фінальна перевірка. Firebase Hosting не потрібен.
+
+Не вводь реальні дані клієнтів, доки не перевірено авторизацію, завантаження та приватність заявок, протидію зловживанням, CORS і резервне копіювання.
