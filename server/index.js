@@ -19,7 +19,7 @@ app.use(helmet({contentSecurityPolicy:{directives:{defaultSrc:["'self'"],imgSrc:
 app.use(express.json({limit:'32kb'}));
 app.use('/api',session({name:'amz.sid',secret:SESSION_SECRET,store:MongoStore.create({mongoUrl:MONGODB_URI}),resave:false,saveUninitialized:false,cookie:{httpOnly:true,secure:prod,sameSite:'strict',maxAge:8*60*60*1000}}));
 app.use('/api',(req,res,next)=>{if(!['GET','HEAD','OPTIONS'].includes(req.method)&&req.get('origin')!==APP_ORIGIN)return res.status(403).json({error:'Ungültige Herkunft.'});next()});
-const Vehicle=mongoose.model('Vehicle',new mongoose.Schema({make:String,model:String,year:Number,mileage:Number,fuel:String,transmission:String,price:Number,power:Number,color:String,body:String,description:String,registration:String,trim:String,equipment:String,doors:Number,seats:Number,owners:Number,status:String,demo:{type:Boolean,default:false},photos:[String]},{timestamps:true}));
+const Vehicle=mongoose.model('Vehicle',new mongoose.Schema({make:String,model:String,year:Number,mileage:Number,fuel:String,transmission:String,price:Number,power:Number,color:String,body:String,description:String,registration:String,trim:String,equipment:String,doors:Number,seats:Number,owners:Number,stockNumber:String,emissionClass:String,drive:String,vehicleCondition:String,taxLabel:String,financeMode:String,financeAnnual:Number,financeMonths:Number,financeDownPct:Number,financeBalloonPct:Number,leaseMonthly:Number,leaseMonths:Number,leaseDown:Number,leaseKmYear:Number,financeNote:String,status:String,demo:{type:Boolean,default:false},photos:[String]},{timestamps:true}));
 const Inquiry=mongoose.model('Inquiry',new mongoose.Schema({kind:String,name:String,email:String,phone:String,data:mongoose.Schema.Types.Mixed,status:String,photos:[String],consentAt:Date},{timestamps:true}));
 const User=mongoose.model('User',new mongoose.Schema({username:{type:String,unique:true},passwordHash:String,role:{type:String,enum:['owner','employee']}},{timestamps:true}));
 await User.updateOne({username:ADMIN_USERNAME},{$setOnInsert:{passwordHash:ADMIN_PASSWORD_HASH,role:'owner'}},{upsert:true});
@@ -47,7 +47,7 @@ async function saveVehicle(req,res){
  if(kept.some(x=>!previous.includes(x))||new Set(kept).size!==kept.length||kept.length+(req.files||[]).length>8)return res.status(400).json({error:'Maximal acht gültige Fotos je Fahrzeug.'});
  const names=await saveImages(req.files||[],publicMedia);
  const photos=[...kept,...names.map(n=>'/vehicle-media/'+n)];
- let v;try{v=old?await Vehicle.findByIdAndUpdate(old._id,{$set:{...p,photos},$unset:Object.fromEntries(['doors','seats','owners'].filter(k=>p[k]===undefined).map(k=>[k,'']))},{new:true}):await Vehicle.create({...p,photos})}catch(e){await Promise.allSettled(names.map(n=>unlink(path.join(publicMedia,n))));throw e}
+ let v;try{v=old?await Vehicle.findByIdAndUpdate(old._id,{$set:{...p,photos},$unset:Object.fromEntries(['doors','seats','owners','financeAnnual','financeMonths','financeDownPct','financeBalloonPct','leaseMonthly','leaseMonths','leaseDown','leaseKmYear'].filter(k=>p[k]===undefined).map(k=>[k,'']))},{new:true}):await Vehicle.create({...p,photos})}catch(e){await Promise.allSettled(names.map(n=>unlink(path.join(publicMedia,n))));throw e}
  await Promise.allSettled(previous.filter(n=>!kept.includes(n)).map(n=>unlink(path.join(publicMedia,path.basename(n)))));
  res.json(v);
 }

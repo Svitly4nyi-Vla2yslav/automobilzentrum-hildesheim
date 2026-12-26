@@ -14,7 +14,7 @@ export function SocialLinks({header=false, disabled=false}:{header?:boolean;disa
   return <div className={'social-links'+(header?' header-social':'')} aria-label="Kontakt und soziale Medien">
     <a href={dealer.tel} aria-label="Anrufen" title="Anrufen" tabIndex={disabled?-1:undefined}><Phone size={20}/></a>
     <a href={dealer.whatsapp} target="_blank" rel="noreferrer" aria-label="WhatsApp" title="WhatsApp" tabIndex={disabled?-1:undefined}><WhatsappLogo size={21}/></a>
-    <span className="social-placeholder" aria-label="Instagram – Profil folgt" title="Instagram – Profil folgt"><InstagramLogo size={21}/></span>
+    <a href={dealer.instagram} target="_blank" rel="noreferrer" aria-label="Instagram" title="Instagram" tabIndex={disabled?-1:undefined}><InstagramLogo size={21}/></a>
   </div>;
 }
 

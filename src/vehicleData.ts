@@ -7,7 +7,7 @@ export const vehicleFacts=(v:Vehicle):[string,string][]=>[
  ['Erstzulassung',registration(v)],['Kilometerstand',km(v.mileage)],['Leistung',power(v)],
  ['Getriebe',v.transmission],['Kraftstoff',v.fuel],['Karosserie',v.body],['Farbe',v.color],
  ['Türen',v.doors!=null?String(v.doors):''],['Sitzplätze',v.seats!=null?String(v.seats):''],
- ['Vorbesitzer',v.owners!=null?String(v.owners):'']
+ ['Vorbesitzer',v.owners!=null?String(v.owners):''],['Schadstoffklasse',v.emissionClass||''],['Antrieb',v.drive||''],['Zustand',v.vehicleCondition||''],['Fahrzeug-Nr.',v.stockNumber||'']
 ].filter(([,value])=>Boolean(value)) as [string,string][];
 export const equipmentList=(v:Vehicle)=>Array.from(new Set((v.equipment||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean)));
 export const newest=(vehicles:Vehicle[])=>[...vehicles].sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));

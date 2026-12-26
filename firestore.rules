@@ -18,7 +18,7 @@ service cloud.firestore {
         (p.size() < 7 || photoName(p[6])) && (p.size() < 8 || photoName(p[7]));
     }
     function validVehicle(d) {
-      return d.keys().hasOnly(['make','model','year','mileage','fuel','transmission','price','power','color','body','description','status','demo','photoPaths','createdAt','updatedAt','registration','trim','equipment','doors','seats','owners']) &&
+      return d.keys().hasOnly(['make','model','year','mileage','fuel','transmission','price','power','color','body','description','status','demo','photoPaths','createdAt','updatedAt','registration','trim','equipment','doors','seats','owners','stockNumber','emissionClass','drive','vehicleCondition','taxLabel','financeMode','financeAnnual','financeMonths','financeDownPct','financeBalloonPct','leaseMonthly','leaseMonths','leaseDown','leaseKmYear','financeNote']) &&
         d.keys().hasAll(['make','model','year','mileage','fuel','transmission','price','power','color','body','description','status','demo','photoPaths','createdAt','updatedAt']) &&
         boundedString(d.make,80) && d.make.size()>0 && boundedString(d.model,120) && d.model.size()>0 &&
         d.year is int && d.year>=1900 && d.year<=2100 && d.mileage is int && d.mileage>=0 && d.mileage<=2000000 &&
@@ -30,6 +30,18 @@ service cloud.firestore {
         d.get('doors',1) is int && d.get('doors',1)>=1 && d.get('doors',1)<=10 &&
         d.get('seats',1) is int && d.get('seats',1)>=1 && d.get('seats',1)<=30 &&
         d.get('owners',0) is int && d.get('owners',0)>=0 && d.get('owners',0)<=100 &&
+        boundedString(d.get('stockNumber',''),80) && boundedString(d.get('emissionClass',''),40) &&
+        boundedString(d.get('drive',''),40) && boundedString(d.get('vehicleCondition',''),160) &&
+        boundedString(d.get('taxLabel',''),160) && boundedString(d.get('financeNote',''),1000) &&
+        d.get('financeMode','finance') in ['none','finance','leasing','both'] &&
+        d.get('financeAnnual',0) is number && d.get('financeAnnual',0)>=0 && d.get('financeAnnual',0)<=30 &&
+        d.get('financeMonths',60) is int && d.get('financeMonths',60)>=12 && d.get('financeMonths',60)<=120 &&
+        d.get('financeDownPct',20) is int && d.get('financeDownPct',20)>=0 && d.get('financeDownPct',20)<=90 &&
+        d.get('financeBalloonPct',0) is int && d.get('financeBalloonPct',0)>=0 && d.get('financeBalloonPct',0)<=50 &&
+        d.get('leaseMonthly',0) is number && d.get('leaseMonthly',0)>=0 && d.get('leaseMonthly',0)<=1000000 &&
+        d.get('leaseMonths',36) is int && d.get('leaseMonths',36)>=12 && d.get('leaseMonths',36)<=120 &&
+        d.get('leaseDown',0) is number && d.get('leaseDown',0)>=0 && d.get('leaseDown',0)<=10000000 &&
+        d.get('leaseKmYear',10000) is int && d.get('leaseKmYear',10000)>=0 && d.get('leaseKmYear',10000)<=200000 &&
         d.status in ['available','reserved','sold','draft'] && d.demo is bool &&
         validPhotoList(d.photoPaths) && d.createdAt is timestamp && d.updatedAt == request.time;
     }

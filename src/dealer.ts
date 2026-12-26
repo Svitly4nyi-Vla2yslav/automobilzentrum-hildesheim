@@ -7,6 +7,7 @@ export const dealer = {
   mobile: '0170 2260866',
   whatsapp: 'https://wa.me/491702260866',
   email: 'info@amz-hi.de',
+  instagram: 'https://www.instagram.com/amz.hildesheim/',
   maps: 'https://www.google.com/maps/search/?api=1&query=Automobilzentrum%20Hildesheim&query_place_id=ChIJJ0RK4K-vukcRr94NNEYl1v8',
   directions: 'https://www.google.com/maps/dir/?api=1&destination=Max-Planck-Stra%C3%9Fe%201%2C%2031135%20Hildesheim',
   rating: 4.9,

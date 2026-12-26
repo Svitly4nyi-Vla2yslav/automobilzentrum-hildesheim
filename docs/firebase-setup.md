@@ -1,11 +1,13 @@
 # Firebase – Automobilzentrum Hildesheim
 
+Ukrainische Schritt-für-Schritt-Anleitung: [firebase-guide-uk.md](firebase-guide-uk.md).
+
 ## Architektur
 - Cloud Firestore: `vehicles/{vehicleId}`, `inquiries/{anonymousUid}`, `staff/{uid}`.
 - Firebase Authentication: E-Mail/Passwort für Mitarbeiter und anonyme Identität für einzelne Kundenanfragen.
 - Cloud Storage: `vehicles/{vehicleId}/{photo}` und getrennt `inquiryUploads/{uid}/{slot}`. Kundenbilder werden nur über einen autorisierten Mitarbeiter-Download abgerufen, nicht über öffentlich ausgegebene Download-URLs.
 - Die neue Integration verwendet das modulare Web SDK. Express/MongoDB bleibt als alternative Betriebsart erhalten (`VITE_DATA_MODE=express`); keine automatische Datenmigration zwischen den Systemen.
-- Ohne Backend-Konfiguration zeigt die statische Vorschau sechs ausdrücklich als Beispiele markierte Fahrzeuge; keine Anfragen oder Mitarbeiteraktionen werden lokal vorgetäuscht oder in localStorage gespeichert.
+- Ohne Backend-Konfiguration zeigt die statische Vorschau sechs ausdrücklich als Beispiele markierte Fahrzeuge; Eine isolierte Mitarbeiter-Demo mit ausschließlich fiktiven Daten ist verfügbar; Änderungen bleiben im Arbeitsspeicher der Registerkarte und werden weder veröffentlicht noch an das Backend übermittelt.
 
 ## Einrichtung durch den Projektinhaber
 1. Firebase Console → bestehendes AMZ-Projekt öffnen. Firestore in Production Mode erstellen, sofern noch nicht vorhanden; für neue Ressourcen eine geeignete EU-Region auswählen. Keine vorhandene Datenbank überschreiben oder Region unüberlegt wechseln.
@@ -24,7 +26,7 @@
    - `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_APP_ID`, `VITE_FIREBASE_MESSAGING_SENDER_ID`
    - Web-App-Konfiguration ist öffentlich; niemals Service-Account-Schlüssel, Passwörter oder private Schlüssel eintragen oder committen.
 7. App Check → Web-App mit reCAPTCHA Enterprise registrieren, `VITE_FIREBASE_APPCHECK_SITE_KEY` setzen, Domains korrekt registrieren. Erst nach Funktionsprüfung App Check für Firestore und Storage erzwingen. Anonyme Uploads benötigen zusätzlich eine belastbare Abuse-/Rate-Limit-Strategie (z.B. serverseitiger Endpunkt mit IP-/Nutzerlimits); 8 Fotos und eine Anfrage je UID begrenzen nicht die Zahl neu angelegter anonymer Konten. Keine echte Kundendaten in diese Vorschau laden, bevor Sicherheit, Aufbewahrung, Datenschutzinformationen und Löschprozesse geprüft sind.
-8. Auf `/admin` mit dem persönlichen Owner-Konto anmelden. Unter Fahrzeuge wahlweise „6 Beispielfahrzeuge anlegen“ nutzen; Beispiele sind ausdrücklich markiert. Bestehende IDs werden nicht überschrieben. Echte Angebote manuell anlegen, Fotos hochladen, Status Verfügbar setzen. Die generierten Symbolbilder sind **keine Originalbilder der angebotenen Autos** und werden entsprechend gekennzeichnet.
+8. Auf `/admin` mit dem persönlichen Owner-Konto anmelden. Die Vorschau enthält nur fiktive Daten; reale Fahrzeuge manuell anlegen. Echte Angebote manuell anlegen, Fotos hochladen, Status Verfügbar setzen. Die generierten Symbolbilder sind **keine Originalbilder der angebotenen Autos** und werden entsprechend gekennzeichnet.
 9. Vor Freigabe mit Testdaten ausführen: Gast kann nur verfügbare Fahrzeuge lesen; Gast kann keine fremden Anfragen/Fotos lesen oder Fahrzeuge ändern; employee kann Fahrzeuge pflegen, aber nicht endgültig löschen; owner kann löschen; Kundenformular mit und ohne Foto; private Downloads; Status Archiv/Verkauft verschwindet öffentlich; Demo- und Originalfotos korrekt dargestellt. Emulatoren lokal: `npx firebase-tools emulators:start --project demo-amz`; `VITE_FIREBASE_EMULATORS=true` nur im Vite-Dev-Modus verwenden (Projekt-ID und übrige SDK-Werte für Emulatoren passend setzen).
 10. Für Produktion Backups, Aufbewahrung und Bereinigung verwaister Uploads, Löschung personenbezogener Daten, Projektzugriffsrollen und Billing-Überwachung einrichten. Die Portale mobile.de/AutoScout24/Kleinanzeigen bleiben noch nicht verbunden.
 
