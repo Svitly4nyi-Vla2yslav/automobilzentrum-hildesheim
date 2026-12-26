@@ -14,7 +14,12 @@ try {
  assert.equal(await page.locator('header').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
  await page.evaluate(()=>window.scrollTo(0,700));
  await page.waitForTimeout(300);
- assert.equal(await page.locator('header').evaluate(el=>getComputedStyle(el).backgroundImage),'none');
+ await page.locator('header.solid').waitFor();
+ assert.equal(await page.locator('header').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(9, 17, 26, 0.76)');
+ assert.match(await page.locator('header').evaluate(el=>getComputedStyle(el).backdropFilter),/blur\(14px\)/);
+ await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+ await page.locator('header:not(.solid)').waitFor();
+ assert.equal(await page.locator('header').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
  await page.locator('.vehicle-card').first().scrollIntoViewIfNeeded();
  await page.locator('.vehicle-card img').first().evaluate(async el=>await el.decode());
  assert.equal(await page.locator('.vehicle-card img').first().evaluate(el=>el.naturalWidth>0),true);
@@ -24,5 +29,5 @@ try {
  await page.waitForURL('**/fahrzeuge/demo-audi-a4');
  await page.locator('.demo-label').first().waitFor();
  assert.equal(await page.getByRole('link',{name:'Fahrzeug anfragen'}).count(),0);
- console.log('Passed: transparent header, labelled fallback images, six demo cards, filters and detail');
+ console.log('Passed: transparent and frosted scroll header, labelled fallback images, six demo cards, filters and detail');
 }finally{await browser.close();await server.close()}

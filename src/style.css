@@ -444,8 +444,10 @@ header .menu-toggle{border-radius:50%}
 /* No tinted panel or divider behind the moving vehicle brands. */
 .marquee-wrap,.marquee-wrap .marquee{background:transparent;border:0}
 
-/* The header floats above the page; no opaque background even after scroll. */
-header,header.solid{background:transparent;backdrop-filter:none;border-color:transparent;box-shadow:none}
+/* Transparent at the top; frosted dark glass protects navigation contrast on scroll. */
+header{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border-color:transparent;box-shadow:none;transition:background-color .35s ease,backdrop-filter .35s ease,-webkit-backdrop-filter .35s ease,border-color .35s ease,box-shadow .35s ease}
+header.solid{background-color:rgba(9,17,26,.76);-webkit-backdrop-filter:blur(14px) saturate(115%);backdrop-filter:blur(14px) saturate(115%);border-color:#b7c8da18;box-shadow:0 6px 24px #00000018}
+@media(prefers-reduced-motion:reduce){header{transition:none}}
 .desktop-nav a,.header-social a,.menu-toggle{text-shadow:0 1px 9px #000b}
 .car-picture{position:relative}
 .vehicle-image-label{position:absolute;left:12px;bottom:12px;border-radius:20px;padding:5px 10px;background:#0a111de6;color:#edf4fc;font-size:11px;font-weight:650;z-index:1}
