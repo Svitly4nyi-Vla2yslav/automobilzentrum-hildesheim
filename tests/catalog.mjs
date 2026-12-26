@@ -18,7 +18,7 @@ try {
  await page.locator('.vehicle-card').first().scrollIntoViewIfNeeded();
  await page.locator('.vehicle-card img').first().evaluate(async el=>await el.decode());
  assert.equal(await page.locator('.vehicle-card img').first().evaluate(el=>el.naturalWidth>0),true);
- await page.getByLabel('Marke',{exact:true}).selectOption('Audi');
+ await page.locator('.filters select').first().selectOption('Audi');
  assert.equal(await page.locator('.vehicle-card').count(),1);
  await page.locator('.vehicle-card').first().click();
  await page.waitForURL('**/fahrzeuge/demo-audi-a4');
