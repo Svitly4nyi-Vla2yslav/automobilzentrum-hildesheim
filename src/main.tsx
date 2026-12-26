@@ -5,6 +5,7 @@ import {motion,AnimatePresence,useReducedMotion,useScroll,useTransform} from 'mo
 import {ArrowUpRight,ArrowRight,ArrowDown,ArrowLeft,List,X,Phone,MapPin,Check,Car,SlidersHorizontal,Camera,EnvelopeSimple} from '@phosphor-icons/react';
 import {api,makes,fuels,gears,bodies,money,type Vehicle} from './types';
 import Admin from './Admin';
+import BrandLogo from './BrandLogo';
 import {dealer} from './dealer';
 import {BrandMarquee, SocialLinks, Hours, ContactDetails, HomeContact, PurchaseServices, Reviews} from './HomeSections';
 import './style.css';
@@ -12,7 +13,7 @@ const nav=[['Fahrzeuge','/fahrzeuge'],['Fahrzeug verkaufen','/ankauf'],['Suchauf
 const services=[['Fahrzeugverkauf','Ausgewählte Gebrauchtwagen mit nachvollziehbarer Historie.','/fahrzeuge'],['Fahrzeugankauf','Wir bewerten Ihr bisheriges Fahrzeug persönlich und fair.','/ankauf'],['Finanzierung','Gemeinsam besprechen wir passende Finanzierungsmöglichkeiten.','/kontakt?art=Finanzierung'],['Beratung & Service','Wir begleiten Sie vor und nach dem Kauf.','/kontakt'],['Fahrzeuggutachten','Zustandsbewertung und Wertermittlung auf Wunsch.','/kontakt'],['Fahrzeugaufbereitung','Innen- und Außenreinigung für Ihren Wagen.','/kontakt'],['Kommissionsverkauf','Wir unterstützen Sie beim Verkauf Ihres Fahrzeugs.','/kontakt'],['Inzahlungnahme','Wir besprechen die Bewertung und Verrechnung Ihres bisherigen Fahrzeugs.','/ankauf'],['Zulassung & Formalitäten','Unterstützung bei Fragen zur Anmeldung und den Fahrzeugpapieren.','/kontakt?art=Zulassung'],['Fahrzeuganlieferung','Fragen Sie nach den Möglichkeiten und Kosten einer Anlieferung.','/kontakt?art=Anlieferung']];
 function Brand({inactive=false}:{inactive?:boolean}) {
   return <Link to="/" className="brand wordmark" aria-label="Automobilzentrum Hildesheim – Startseite" tabIndex={inactive?-1:undefined}>
-    <img className="brand-logo" src="/media/logo.webp" alt="Automobilzentrum Hildesheim" fetchPriority="high"/>
+    <BrandLogo/>
   </Link>;
 }
 function Btn({to,children,ghost=false}:{to:string;children:ReactNode;ghost?:boolean}){return <Link className={'button '+(ghost?'outline':'')} to={to}>{children}<ArrowUpRight size={20}/></Link>}

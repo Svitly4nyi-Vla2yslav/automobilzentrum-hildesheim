@@ -6,7 +6,7 @@ const server = await createServer({server:{host:'127.0.0.1',port:5184}});
 await server.listen();
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined, headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 try {
- for(const viewport of [{width:1440,height:900},{width:1024,height:768},{width:390,height:844},{width:320,height:680}]){
+ for(const viewport of [{width:1920,height:1080},{width:1440,height:900},{width:1024,height:768},{width:390,height:844},{width:320,height:680}]){
   const page=await browser.newPage({viewport,reducedMotion:'reduce'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   let sent=false;
@@ -17,6 +17,29 @@ try {
   await page.evaluate(()=>document.fonts.ready);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),viewport.width);
   assert.equal(await page.locator('.brand-group').first().locator('.brand-item').count(),18);
+  // The actual logo artwork (y=166..630 on the 819px source canvas) fits
+  // inside the header with safe space and uses alpha rather than a black matte.
+  const logo=page.locator('header .brand-logo');
+  assert.equal(await logo.locator('img').count(),3);
+  const logoCheck=await logo.evaluate(async el=>{
+    const images=[...el.querySelectorAll('img')];
+    await Promise.all(images.map(img=>img.decode()));
+    const header=el.closest('header').getBoundingClientRect();
+    const box=images[0].getBoundingClientRect();
+    const top=box.top+box.height*166/819;
+    const bottom=box.top+box.height*630/819;
+    const canvas=document.createElement('canvas');
+    canvas.width=1920;canvas.height=819;
+    const ctx=canvas.getContext('2d');
+    for(const img of images)ctx.drawImage(img,0,0);
+    const alpha=ctx.getImageData(0,0,1,1).data[3];
+    return {top:top-header.top,bottom:header.bottom-bottom,alpha};
+  });
+  assert.equal(logoCheck.alpha,0);
+  assert.ok(logoCheck.top>=5&&logoCheck.bottom>=5,JSON.stringify(logoCheck));
+  const marquee=await page.locator('.marquee-wrap').evaluate(el=>[getComputedStyle(el).backgroundColor,getComputedStyle(el).borderTopWidth,getComputedStyle(el).borderBottomWidth,getComputedStyle(el.querySelector('.marquee')).backgroundColor]);
+  assert.deepEqual(marquee,['rgba(0, 0, 0, 0)','0px','0px','rgba(0, 0, 0, 0)']);
+
   assert.equal(await page.locator('.desktop-nav').isVisible(),viewport.width>1180);
   assert.equal(await page.locator('.header-social a[aria-label="WhatsApp"]').getAttribute('href'),'https://wa.me/491702260866');
   assert.match(await page.locator('.google-rating').innerText(),/42 Google-Bewertungen/);

@@ -133,7 +133,7 @@ p{line-height:1.7}
 .button{font-weight:750}
 .button:not(.outline){background:var(--accent);color:#07121d}
 .button:not(.outline):hover{background:#9cd8ff}
-header{height:78px;background:linear-gradient(180deg,#07101ce8,#0c131d90);padding:0 5%;border-color:#b7c8da22}
+header{height:96px;background:linear-gradient(180deg,#07101ce8,#0c131d90);padding:0 5%;border-color:#b7c8da22}
 header.solid{background:#0b141fee;backdrop-filter:blur(16px)}
 .header-shell{max-width:1570px;width:100%;margin:auto;display:flex;align-items:center;gap:clamp(22px,3vw,48px)}
 .brand.wordmark{display:flex;align-items:center;gap:10px;width:auto;flex-shrink:0;white-space:nowrap}
@@ -173,7 +173,7 @@ header .menu-toggle:hover{background:#b9dfff12}
   69%,100% { opacity:0; transform:translateY(0) scale(1);filter:blur(0px) brightness(1); }
 }
 /* Seamless two identical groups; no gap mismatch at the loop boundary. */
-.marquee-wrap{background:#101a25;border-block:1px solid var(--line);overflow:hidden}
+.marquee-wrap{background:transparent;border:0;overflow:hidden}
 .marquee-wrap .marquee{background:transparent;padding:17px 58px 17px 0;border:0;mask-image:linear-gradient(90deg,transparent,#000 5%,#000 89%,transparent 100%)}
 .marquee>div.brand-track{display:flex;gap:0;animation-duration:64s}
 .brand-group{display:flex;gap:0;align-items:center}
@@ -276,7 +276,7 @@ header .menu-toggle:hover{background:#b9dfff12}
   .review-track{grid-auto-columns:calc((100% - 18px)/2)}
 }
 @media(max-width:850px){
-  header{height:70px;padding:0 5%}
+  header{height:80px;padding:0 5%}
   .header-shell{gap:10px}
   .brand.wordmark .brand-mark{width:41px;height:41px}
   .brand.wordmark strong{font-size:.86rem}
@@ -291,7 +291,7 @@ header .menu-toggle:hover{background:#b9dfff12}
   .home-hero .hero-copy{padding-bottom:10px}
 }
 @media(max-width:500px){
-  header{height:66px;padding:0 4%}
+  header{height:74px;padding:0 4%}
   .brand.wordmark{gap:6px}
   .brand.wordmark .brand-mark{width:36px;height:36px}
   .brand.wordmark strong{font-size:.72rem;letter-spacing:0}
@@ -354,11 +354,12 @@ input,select,textarea,.admin aside button{border-radius:12px}
 .form-panel .progress{height:3px}
 .form-panel .form-actions{margin-top:42px}
 .form-panel .upload{margin-top:20px}
-.brand.wordmark{width:clamp(210px,20vw,295px);height:68px;display:block;position:relative;overflow:hidden}
-.brand.wordmark .brand-logo{width:100%;height:auto;max-width:none;position:absolute;left:0;top:50%;transform:translateY(-50%);mix-blend-mode:screen;object-fit:contain}
-.footer-main .footer-brand .brand.wordmark{width:min(270px,100%);height:78px}
-.admin .brand img,.admin-login .brand img{height:auto;mix-blend-mode:screen}
-.admin-login .brand{width:210px}
+.brand.wordmark{width:clamp(210px,20vw,295px);height:90px;display:flex;align-items:center;position:relative;overflow:visible;flex-shrink:0;background:transparent}
+.brand.wordmark .brand-logo{position:relative;display:block;width:100%;height:100%;background:transparent;overflow:visible;pointer-events:none}
+.brand.wordmark .brand-logo img{position:absolute;display:block;left:0;top:50%;transform:translateY(-50%);width:100%;height:auto;max-width:none;object-fit:contain;mix-blend-mode:normal;pointer-events:none}
+.footer-main .footer-brand .brand.wordmark{width:min(270px,100%);height:90px}
+.admin .brand.wordmark{width:100%;height:68px}
+.admin-login .brand.wordmark{width:min(230px,100%);height:78px}
 .hero-watermark{opacity:.105;filter:none}
 .hero-watermark img{filter:grayscale(1) brightness(1.7)}
 .brand.wordmark:focus-visible{border-radius:12px}
@@ -420,7 +421,7 @@ header .menu-toggle{border-radius:50%}
 .contact-section{background:radial-gradient(ellipse at 20% 5%,#182c3f 0%,#14202c 60%,#0c131d 100%)}
 @media(max-width:1180px){.review-track{--review-width:clamp(260px,43vw,440px)}}
 @media(max-width:850px){
-  .brand.wordmark{width:235px;height:60px}
+  .brand.wordmark{width:235px;height:74px}
   .feature.sell-feature,.feature.about-feature{grid-template-columns:minmax(0,1fr);align-items:end;min-height:600px}
   .feature.sell-feature .feature-text,.feature.about-feature .feature-text{grid-column:1;padding:230px 6% 65px}
   .feature.sell-feature .feature-image,.feature.about-feature .feature-image{inset:0 0 auto;height:100%;mask-image:linear-gradient(0deg,transparent 9%,#000 52%,#000 78%,transparent 100%)}
@@ -429,7 +430,7 @@ header .menu-toggle{border-radius:50%}
   .purchase-image img{mask-image:radial-gradient(ellipse at 50% 50%,#000 20%,#000e 42%,transparent 78%)}
 }
 @media(max-width:500px){
-  .brand.wordmark{width:clamp(172px,53vw,210px);height:55px}
+  .brand.wordmark{width:clamp(172px,53vw,210px);height:68px}
   .header-shell{gap:4px}.review-track{--review-width:82vw;mask-image:none}
   .home-contact-form .form-fields,.form-panel .form-fields{gap:23px}
   .form-panel{padding:20px 0}.button{padding-inline:19px}.review-footer>a{max-width:70%}
@@ -439,3 +440,6 @@ header .menu-toggle{border-radius:50%}
 @media(prefers-reduced-motion:reduce){.review-track{mask-image:none;cursor:auto}.marquee-wrap .marquee{mask-image:none;overflow:auto}}
 .google-rating{border-radius:16px}
 .feature-text .media-disclosure{display:block;color:#a6b8c9;font-size:11px;margin-top:18px}
+
+/* No tinted panel or divider behind the moving vehicle brands. */
+.marquee-wrap,.marquee-wrap .marquee{background:transparent;border:0}
