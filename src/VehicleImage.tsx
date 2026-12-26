@@ -6,5 +6,5 @@ export default function VehicleImage({vehicle,photo=0,className=''}:{vehicle:Veh
  const [failed,setFailed]=useState(false);
  useEffect(()=>setFailed(false),[source]);
  const fallback=!source||failed;
- return <div className={className||'car-picture'}><img src={fallback?placeholderFor(vehicle.body):source} alt={fallback?'KI-Symbolbild – kein Originalfoto':vehicle.make+' '+vehicle.model} loading="lazy" onError={()=>setFailed(true)}/>{fallback&&<span className="vehicle-image-label">KI-Symbolbild · kein Originalfoto</span>}</div>;
+ return <div className={className||'car-picture'}><img src={fallback?placeholderFor(vehicle.body):source} alt={fallback?'Illustration – kein Originalfoto':vehicle.make+' '+vehicle.model} loading="lazy" onError={()=>setFailed(true)}/>{fallback&&<span className="vehicle-image-label">Symbolbild</span>}</div>;
 }

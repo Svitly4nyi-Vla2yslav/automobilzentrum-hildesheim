@@ -30,3 +30,7 @@
 
 ## Bildregeln
 Bis zu 8 JPEG-, PNG- oder WebP-Dateien pro Fahrzeug bzw. Anfrage, je maximal 5 MiB. Dateisignatur wird im Client validiert; Firebase-Regeln prüfen serverseitig Dateigröße und Content-Type. Für ein öffentliches Produktionssystem zusätzlich serverseitige Bilddekodierung/Schadsoftwareprüfung und Metadatenentfernung vorsehen. Keine vertraulichen Dokumente auf Fahrzeugfotos aufnehmen. Öffentliche Katalogbilder sind bestimmungsgemäß öffentlich; bereits ausgegebene Download-Tokens sollten bei Bedarf widerrufen werden.
+
+## Erweiterte Fahrzeugdaten
+Die Fahrzeugverwaltung unterstützt Erstzulassungsmonat, Ausstattungslinie, Türen, Sitzplätze, Vorbesitzer und eine zeilenbasierte Ausstattungsliste. Vor dem Speichern dieser zusätzlichen optionalen Felder die aktualisierten Firestore-Regeln bereitstellen; bestehende Datensätze bleiben kompatibel.
+Der Finanzierungsrechner ist eine frei parametrierbare, unverbindliche Rechenhilfe und enthält keine bestätigten Bankkonditionen.

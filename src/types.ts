@@ -1,6 +1,6 @@
 import {firebaseEnabled,firebaseRequested,expressOnly} from './firebaseConfig';
 import {demoVehicles} from './demoVehicles';
-export type Vehicle = { _id:string; make:string; model:string; year:number; mileage:number; fuel:string; transmission:string; price:number; power:number; color:string; body:string; description:string; photos:string[]; photoPaths?:string[]; demo?:boolean; createdAt?:string; status:'available'|'reserved'|'sold'|'draft' };
+export type Vehicle = { _id:string; make:string; model:string; year:number; mileage:number; fuel:string; transmission:string; price:number; power:number; color:string; body:string; description:string; registration?:string; trim?:string; equipment?:string; doors?:number; seats?:number; owners?:number; photos:string[]; photoPaths?:string[]; demo?:boolean; createdAt?:string; status:'available'|'reserved'|'sold'|'draft' };
 export type Inquiry = { _id:string; kind:string; name:string; email:string; phone?:string; data:Record<string,string>; status:string; createdAt:string; photos:string[] };
 export const makes=['Audi','BMW','Mercedes-Benz','Volkswagen','Škoda','SEAT','Ford','Opel','Toyota','Hyundai','Kia','Volvo','Porsche','Renault','Peugeot','Fiat','Mazda','Nissan','Sonstige'];
 export const fuels=['Benzin','Diesel','Hybrid','Elektro','Sonstige'];

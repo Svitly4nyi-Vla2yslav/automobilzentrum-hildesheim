@@ -37,6 +37,7 @@
     "express-session": "^1.19.0",
     "firebase": "^13.5.1",
     "helmet": "^9.0.0",
+    "jspdf": "^4.2.1",
     "mongoose": "^9.13.6",
     "motion": "^15.0.3",
     "multer": "^2.5.0",

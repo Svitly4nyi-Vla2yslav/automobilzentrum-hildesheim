@@ -18,13 +18,18 @@ service cloud.firestore {
         (p.size() < 7 || photoName(p[6])) && (p.size() < 8 || photoName(p[7]));
     }
     function validVehicle(d) {
-      return d.keys().hasOnly(['make','model','year','mileage','fuel','transmission','price','power','color','body','description','status','demo','photoPaths','createdAt','updatedAt']) &&
+      return d.keys().hasOnly(['make','model','year','mileage','fuel','transmission','price','power','color','body','description','status','demo','photoPaths','createdAt','updatedAt','registration','trim','equipment','doors','seats','owners']) &&
         d.keys().hasAll(['make','model','year','mileage','fuel','transmission','price','power','color','body','description','status','demo','photoPaths','createdAt','updatedAt']) &&
         boundedString(d.make,80) && d.make.size()>0 && boundedString(d.model,120) && d.model.size()>0 &&
         d.year is int && d.year>=1900 && d.year<=2100 && d.mileage is int && d.mileage>=0 && d.mileage<=2000000 &&
         d.price is number && d.price>=0 && d.price<=10000000 && d.power is int && d.power>=0 && d.power<=3000 &&
         boundedString(d.fuel,40) && boundedString(d.transmission,40) && boundedString(d.color,80) &&
         boundedString(d.body,80) && boundedString(d.description,10000) &&
+        boundedString(d.get('registration',''),7) && (d.get('registration','') == '' || d.get('registration','').matches('^[0-9]{4}-(0[1-9]|1[0-2])$')) &&
+        boundedString(d.get('trim',''),180) && boundedString(d.get('equipment',''),10000) &&
+        d.get('doors',1) is int && d.get('doors',1)>=1 && d.get('doors',1)<=10 &&
+        d.get('seats',1) is int && d.get('seats',1)>=1 && d.get('seats',1)<=30 &&
+        d.get('owners',0) is int && d.get('owners',0)>=0 && d.get('owners',0)<=100 &&
         d.status in ['available','reserved','sold','draft'] && d.demo is bool &&
         validPhotoList(d.photoPaths) && d.createdAt is timestamp && d.updatedAt == request.time;
     }

@@ -24,7 +24,7 @@ if(import.meta.env.DEV&&import.meta.env.VITE_FIREBASE_EMULATORS==='true'){
 const ready=Promise.all([setPersistence(auth,browserSessionPersistence),setPersistence(guestAuth,browserSessionPersistence)]);
 const vehicleSchema=z.object({
   make:z.string().trim().min(1).max(80),model:z.string().trim().min(1).max(120),year:z.number().int().min(1900).max(2100),mileage:z.number().int().min(0).max(2000000),
-  fuel:z.string().max(40),transmission:z.string().max(40),price:z.number().min(0).max(10000000),power:z.number().int().min(0).max(3000),color:z.string().max(80),body:z.string().max(80),description:z.string().max(10000),status:z.enum(['available','reserved','sold','draft']),demo:z.boolean().default(false),
+  fuel:z.string().max(40),transmission:z.string().max(40),price:z.number().min(0).max(10000000),power:z.number().int().min(0).max(3000),color:z.string().max(80),body:z.string().max(80),description:z.string().max(10000),status:z.enum(['available','reserved','sold','draft']),demo:z.boolean().default(false),registration:z.string().regex(/^(?:[0-9]{4}-(?:0[1-9]|1[0-2]))?$/).optional(),trim:z.string().max(180).optional(),equipment:z.string().max(10000).optional(),doors:z.number().int().min(1).max(10).optional(),seats:z.number().int().min(1).max(30).optional(),owners:z.number().int().min(0).max(100).optional(),
   photoPaths:z.array(z.string().regex(/^[a-f0-9-]{36}\.(jpg|png|webp)$/)).max(8).optional(),
 });
 const inquirySchema=z.object({kind:z.enum(['ankauf','suchauftrag','kontakt']),consent:z.literal(true),data:z.record(z.string().max(50),z.string().max(3000)).refine(d=>Object.keys(d).length<=25&&!!d.name?.trim()&&z.email().safeParse(d.email).success)});

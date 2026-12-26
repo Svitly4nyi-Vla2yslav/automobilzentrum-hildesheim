@@ -47,7 +47,7 @@ export function PurchaseServices() {
   return <section className="section purchase-services" id="leistungen">
     <div className="section-head"><div><h2>Alles rund um den Autokauf.</h2><p>Von der ersten Beratung bis zur Übergabe – wir helfen Ihnen bei den nächsten Schritten.</p></div><Link className="button outline" to="/leistungen">Alle Leistungen <ArrowUpRight size={20}/></Link></div>
     <div className="purchase-layout">
-      <figure className="purchase-image"><img src="/media/branded-purchase.webp" alt="KI-Symbolbild Autoschlüssel mit AMZ-Markenzeichen" loading="lazy"/><figcaption>KI-Symbolbild · Fahrzeugübergabe</figcaption></figure>
+      <figure className="purchase-image"><img src="/media/branded-purchase.webp" alt="Autoschlüssel mit AMZ-Markenzeichen" loading="lazy"/></figure>
       <div className="purchase-list">{purchaseServices.map(([Icon,title,desc,to])=><Link className="purchase-row" to={to} key={title}><Icon className="purchase-icon" size={27} weight="light"/><div><h3>{title}</h3><p>{desc}</p></div><ArrowUpRight size={22} className="purchase-arrow"/></Link>)}</div>
     </div>
   </section>;
