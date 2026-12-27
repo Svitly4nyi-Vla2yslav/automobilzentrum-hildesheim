@@ -1,2 +1,14 @@
+# The staging site remains excluded from search indexing.
+# Only link-preview crawlers may fetch the homepage and its share image.
+User-agent: facebookexternalhit
+User-agent: Facebot
+User-agent: WhatsApp
+User-agent: TelegramBot
+User-agent: Twitterbot
+Disallow: /
+Allow: /$
+Allow: /?
+Allow: /media/social-preview.jpg
+
 User-agent: *
 Disallow: /
