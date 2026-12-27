@@ -33,16 +33,23 @@ try{
  // Authenticated, mocked backend: this exercises the real (not demo) editor branch.
  const p=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});
  const draft={_id:'draft-a4',make:'Audi',model:'A4 Avant',year:2021,mileage:65000,fuel:'Diesel',transmission:'Automatik',price:19900,power:150,color:'Schwarz',body:'Kombi',description:'Test vehicle',equipment:'ABS\nESP / ESC',status:'draft',demo:false,photos:[],photoPaths:[]};
+ const preview={...draft,_id:'preview-bmw',make:'BMW',model:'320i',status:'available',demo:true,price:22000};
  let saved=null;
  await p.route('**/api/**',async route=>{
   const req=route.request(),path=new URL(req.url()).pathname;
   if(path==='/api/session')return route.fulfill({json:{username:'test-owner',role:'owner'}});
-  if(path==='/api/admin/vehicles'&&req.method()==='GET')return route.fulfill({json:[saved?{...draft,status:'available'}:draft]});
+  if(path==='/api/admin/vehicles'&&req.method()==='GET')return route.fulfill({json:[saved?{...draft,status:'available'}:draft,preview]});
   if(path==='/api/admin/inquiries')return route.fulfill({json:[]});
   if(path==='/api/admin/vehicles/draft-a4'&&req.method()==='PATCH'){saved=req.postData();return route.fulfill({json:{...draft,status:'available'}})}
   return route.fulfill({status:404,json:{error:'Not found'}});
  });
  await p.goto(base+'/admin');await p.getByRole('heading',{name:'Übersicht'}).waitFor();
+ await p.getByRole('button',{name:/Katalogwert.*22\.000/}).waitFor();
+ assert.match(await p.locator('.crm-metrics').innerText(),/Verfügbar\s+1\s+Davon 1 Vorschau/);
+ assert.match(await p.locator('.crm-metrics').innerText(),/Echte Angebote: 0/);
+ await p.getByRole('button',{name:/Verfügbar.*1 Fahrzeug/}).click();
+ assert.equal(await p.locator('.crm-table tbody tr').count(),1);
+ assert.match(await p.locator('.crm-table tbody').innerText(),/BMW 320i/);
  await p.getByRole('button',{name:'Fahrzeuge',exact:true}).click();
  await p.getByRole('button',{name:'Bearbeiten Audi A4 Avant'}).click();
  await p.getByRole('button',{name:'2. Ausstattung'}).click();
@@ -51,6 +58,11 @@ try{
  await p.getByRole('button',{name:'Fahrzeug veröffentlichen'}).click();
  await p.getByText('Fahrzeug veröffentlicht. Jetzt im Fahrzeugbestand sichtbar.').waitFor();
  assert.match(saved,/"status":"available"/);assert.match(saved,/"equipment":"ESP \/ ESC"/);
+ await p.getByRole('button',{name:'Übersicht',exact:true}).click();
+ await p.getByRole('button',{name:/Katalogwert.*41\.900/}).waitFor();
+ assert.match(await p.locator('.crm-metrics').innerText(),/Verfügbar\s+2/);
+ assert.match(await p.locator('.crm-metrics').innerText(),/Echte Angebote: 19\.900/);
+ await p.getByRole('button',{name:'Fahrzeuge',exact:true}).click();
  // Quick publication directly from an existing draft in the table.
  saved=null;await p.getByRole('button',{name:'Aktualisieren'}).click();
  await p.getByRole('button',{name:'Veröffentlichen Audi A4 Avant'}).click();

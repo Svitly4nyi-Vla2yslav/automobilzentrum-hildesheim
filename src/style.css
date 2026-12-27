@@ -761,3 +761,10 @@ footer .studio-credit:hover{color:var(--gold)}
 .admin-login :is(.email-login-toggle,.google-login-button):disabled{cursor:wait;opacity:.72}
 @media(max-width:480px){.admin-login form{padding:25px 22px}.admin-login h1{font-size:clamp(1.6rem,6.8vw,2.1rem);margin-top:10px}.admin-login .google-login-button{font-size:.92rem}}
 @media(prefers-reduced-motion:reduce){.email-login-toggle svg{transition:none}}
+
+/* Inventory overview: consistent status totals, honest catalogue valuation. */
+.crm-overview-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;flex-wrap:wrap;color:#597288;font-size:.81rem}
+.crm .metric{align-content:start;gap:13px}
+.crm .metric>span{padding-right:17px}
+.crm .metric small{font-size:.76rem;line-height:1.35;color:#64798b;overflow-wrap:anywhere}
+.crm-preview-note{font-size:.8rem;color:#64798b;margin:12px 0 0;line-height:1.5}

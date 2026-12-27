@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {germanMonths,splitRegistration,joinRegistration,registrationYears} from '../src/registrationDate.ts';
+import {summarizeInventory} from '../src/adminInventory.ts';
 import {completeStaffLogin} from '../src/staffLogin.ts';
 import {requestPasswordReset} from '../src/passwordReset.ts';
 import {vehicleSaveIssue, toggleEquipment, editorPrimaryAction} from '../src/vehicleEditorLogic.ts';
@@ -58,4 +59,17 @@ test('staff login is accepted only after authorization; unauthorized sessions ar
  await assert.rejects(completeStaffLogin(async()=>{throw Error('Dieser Zugang ist nicht für die Verwaltung freigegeben.')},logout),/nicht für die Verwaltung freigegeben/);
  assert.equal(logouts,1);
  await assert.rejects(completeStaffLogin(async()=>{throw Error('permission-denied')},async()=>{throw Error('signout failed')}),/permission-denied/);
+});
+
+test('a published preview Audi is visible in the overview and catalogue but is not a real offer',()=>{
+ const report=summarizeInventory([{status:'available',demo:true,price:22000}]);
+ assert.deepEqual(report.counts,{draft:0,available:1,reserved:0,sold:0});
+ assert.equal(report.previews.available,1);assert.equal(report.catalogValue,22000);assert.equal(report.offerValue,0);
+});
+test('overview counts match every stored record and value follows status changes',()=>{
+ const cars=[{status:'available',demo:true,price:22000},{status:'available',demo:false,price:17000},{status:'reserved',price:12000},{status:'sold',price:9000},{status:'draft',demo:true,price:10000}];
+ const report=summarizeInventory(cars);assert.deepEqual(report.counts,{draft:1,available:2,reserved:1,sold:1});
+ assert.equal(report.catalogValue,39000);assert.equal(report.offerValue,17000);assert.equal(report.previewCount,2);
+ cars[1].status='sold';const updated=summarizeInventory(cars);assert.equal(updated.counts.sold,2);assert.equal(updated.counts.available,1);assert.equal(updated.offerValue,0);assert.equal(updated.catalogValue,22000);
+ assert.deepEqual(summarizeInventory([]).counts,{draft:0,available:0,reserved:0,sold:0});
 });
