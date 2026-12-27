@@ -9,6 +9,7 @@ Disallow: /
 Allow: /$
 Allow: /?
 Allow: /media/social-preview.jpg
+Allow: /media/social-preview-square.jpg
 
 User-agent: *
 Disallow: /
