@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {germanMonths,splitRegistration,joinRegistration,registrationYears} from '../src/registrationDate.ts';
+import {completeStaffLogin} from '../src/staffLogin.ts';
 import {requestPasswordReset} from '../src/passwordReset.ts';
 import {vehicleSaveIssue, toggleEquipment, editorPrimaryAction} from '../src/vehicleEditorLogic.ts';
 const draft={make:'Audi',model:'A4 Avant',year:2021,mileage:65000,power:150,fuel:'Diesel',transmission:'Automatik',body:'Kombi',price:19900,status:'draft',equipment:'ABS\nESP / ESC',demo:false};
@@ -47,4 +48,14 @@ test('password reset validates email, masks missing accounts and reports actual 
  assert.deepEqual(await requestPasswordReset('missing@example.invalid',async()=>{throw {code:'auth/user-not-found'}}),{ok:true});
  await assert.rejects(requestPasswordReset('not-an-email',async()=>{assert.fail('invalid email was sent')}),/gültige E-Mail-Adresse/);
  await assert.rejects(requestPasswordReset('staff@example.invalid',async()=>{throw Object.assign(new Error('network'),{code:'auth/network-request-failed'})}),/network/);
+});
+
+test('staff login is accepted only after authorization; unauthorized sessions are signed out',async()=>{
+ let logouts=0;const logout=async()=>{logouts++};
+ const staff={role:'owner',uid:'authorized-test-user'};
+ assert.deepEqual(await completeStaffLogin(async()=>staff,logout),staff);
+ assert.equal(logouts,0);
+ await assert.rejects(completeStaffLogin(async()=>{throw Error('Dieser Zugang ist nicht für die Verwaltung freigegeben.')},logout),/nicht für die Verwaltung freigegeben/);
+ assert.equal(logouts,1);
+ await assert.rejects(completeStaffLogin(async()=>{throw Error('permission-denied')},async()=>{throw Error('signout failed')}),/permission-denied/);
 });

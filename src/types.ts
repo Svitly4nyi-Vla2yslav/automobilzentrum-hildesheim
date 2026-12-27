@@ -28,6 +28,10 @@ export async function api<T>(url:string, init?:RequestInit):Promise<T>{
           'auth/api-key-not-valid':'Firebase-Konfiguration ungültig. Bitte wenden Sie sich an die Verwaltung.',
           'auth/app-not-authorized':'Firebase-Anwendung nicht autorisiert. Bitte wenden Sie sich an die Verwaltung.',
           'auth/unauthorized-domain':'Diese Website ist für Firebase nicht freigegeben. Bitte wenden Sie sich an die Verwaltung.',
+          'auth/popup-blocked':'Das Anmeldefenster wurde blockiert. Erlauben Sie Pop-ups oder melden Sie sich mit E-Mail an.',
+          'auth/popup-closed-by-user':'Google-Anmeldung abgebrochen. Bitte versuchen Sie es erneut.',
+          'auth/cancelled-popup-request':'Google-Anmeldung abgebrochen. Bitte versuchen Sie es erneut.',
+          'auth/account-exists-with-different-credential':'Für dieses Konto ist bereits eine andere Anmeldemethode hinterlegt. Bitte verwenden Sie E-Mail und Passwort.',
           'auth/operation-not-allowed':'Diese Anmeldemethode ist nicht aktiviert. Bitte wenden Sie sich an die Verwaltung.',
         };
         throw Error(message[code]||(url==='/password-reset'?'Der Link konnte nicht gesendet werden. Bitte versuchen Sie es später erneut.':'Anmeldung fehlgeschlagen. Bitte prüfen Sie Ihre Angaben und Freigabe.'));

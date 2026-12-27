@@ -1,7 +1,7 @@
 # Automobilzentrum Hildesheim — підключення Firebase
 
 ## Поточний стан AMZ
-Проєкт `automobilzentrum-hildesheim`: Firestore `(default)` і Cloud Storage у `europe-west3` (Frankfurt). Email/Password та Anonymous увімкнені. Правила Firestore і Storage опубліковані; персональний користувач має запис `staff/{uid}` з роллю `owner`. Налаштовано доступ Storage до Firestore для перевірки правил.
+Проєкт `automobilzentrum-hildesheim`: Firestore `(default)` і Cloud Storage у `europe-west3` (Frankfurt). Google, Email/Password та Anonymous увімкнені. Правила Firestore і Storage опубліковані; персональний користувач має запис `staff/{uid}` з роллю `owner`. Налаштовано доступ Storage до Firestore для перевірки правил.
 
 Робоча збірка Netlify отримує конфігурацію виключно із захищених налаштувань Project configuration → Environment variables (scope Builds, context Production). У Git зберігаються лише назви змінних без значень. За відсутності повної конфігурації production-збірка зупиниться. Preview-збірки та локальні браузерні тести не повинні працювати з реальною БД. Локальні браузерні тести ігнорують `.env.local` та змінні VITE під час виконання.
 
@@ -28,10 +28,10 @@
 
 ## 3. Authentication
 1. Build → Authentication → Get started → Sign-in method.
-2. Увімкни Email/Password (перший варіант). Це лише для співробітників. Увімкни Anonymous: відвідувач надсилає заявку без реєстрації, внутрішня анонімна ідентичність обмежує доступ до власного завантаження.
+2. Увімкни Google (основний вхід), Email/Password (резервний вхід). Увімкни Anonymous: відвідувач надсилає заявку без реєстрації, внутрішня анонімна ідентичність обмежує доступ до власного завантаження.
 3. Settings → Authorized domains: додай `automobilzentrum-hildesheim.netlify.app` і кінцевий домен компанії після його налаштування.
-4. Users → Add user. Введи свою робочу пошту та надійний унікальний пароль самостійно; збережи у менеджері паролів. Не надсилай пароль у чат.
-5. Скопіюй User UID. Повтори для директора/працівників, якщо потрібні окремі облікові записи.
+4. Співробітник може один раз увійти через Google на `/admin`, щоб Firebase створив його обліковий запис. До призначення ролі доступу до адмінпанелі немає. Для резервного входу: Users → Add user (якщо акаунта ще немає), або налаштуй пароль для наявного акаунта через Firebase. Не надсилай пароль у чат.
+5. Скопіюй User UID саме з актуального облікового запису. Видалення та повторне створення користувача змінює UID: навіть за тією самою поштою роль зі старого документа не переноситься. Признач нову роль за актуальним UID; старий запис видаляй лише після перевірки.
 
 ## 4. Cloud Firestore
 1. Build → Firestore Database → Create database.

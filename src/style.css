@@ -746,3 +746,18 @@ footer .studio-credit:hover{color:var(--gold)}
 .registration-month-fields{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;min-width:0}
 .registration-month-fields select{min-width:0;width:100%}
 @media (pointer:coarse){.crm .equipment-option{min-height:44px}}
+
+/* Google is the primary staff login, password is an optional fallback. */
+.admin-login .google-login-button{margin-top:7px;min-height:54px;background:#fff;color:#15232d;border:1px solid #d5dce1;gap:12px;font-weight:650;box-shadow:none}
+.admin-login .google-login-button:hover:not(:disabled){background:#edf1f5;color:#15232d;border-color:#fff}
+.admin-login .google-login-button img{width:21px;height:21px;object-fit:contain;flex:none}
+.admin-login .email-login-toggle{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:44px;background:transparent;color:#ffdf75;border:0;border-bottom:1px solid #ffffff20;font-size:.86rem;font-weight:600;cursor:pointer;padding:9px 0;text-align:center}
+.admin-login .email-login-toggle:hover{color:#fff3c9}
+.email-login-toggle svg{flex:none;transition:transform .2s ease}
+.email-login-toggle[aria-expanded=true] svg{transform:rotate(180deg)}
+.admin-login .admin-email-panel{display:grid;gap:12px;min-width:0}
+.admin-login .admin-email-panel>label{margin:8px 0 0}
+.admin-login :is(.email-login-toggle,.google-login-button):focus-visible{outline:2px solid #ffdf75;outline-offset:3px}
+.admin-login :is(.email-login-toggle,.google-login-button):disabled{cursor:wait;opacity:.72}
+@media(max-width:480px){.admin-login form{padding:25px 22px}.admin-login h1{font-size:clamp(1.6rem,6.8vw,2.1rem);margin-top:10px}.admin-login .google-login-button{font-size:.92rem}}
+@media(prefers-reduced-motion:reduce){.email-login-toggle svg{transition:none}}

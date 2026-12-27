@@ -1,11 +1,12 @@
 import {initializeApp,getApps} from 'firebase/app';
-import {getAuth,signInWithEmailAndPassword,sendPasswordResetEmail,signInAnonymously,signOut,browserSessionPersistence,setPersistence,connectAuthEmulator} from 'firebase/auth';
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,sendPasswordResetEmail,signInAnonymously,signOut,browserSessionPersistence,setPersistence,connectAuthEmulator} from 'firebase/auth';
 import {getFirestore,collection,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,query,where,limit,startAfter,serverTimestamp,connectFirestoreEmulator,type QueryDocumentSnapshot,type QueryConstraint} from 'firebase/firestore';
 import {getStorage,ref,uploadBytes,deleteObject,getDownloadURL,getBlob,connectStorageEmulator} from 'firebase/storage';
 import {initializeAppCheck,ReCaptchaEnterpriseProvider} from 'firebase/app-check';
 import {z} from 'zod';
 import {firebaseConfig} from './firebaseConfig';
 import {requestPasswordReset} from './passwordReset';
+import {completeStaffLogin} from './staffLogin';
 import {demoVehicles} from './demoVehicles';
 import {assertImageBytes,validatePhotos} from './imageFiles';
 import type {Vehicle,Inquiry} from './types';
@@ -107,7 +108,14 @@ export async function firebaseApi(url:string,init?:RequestInit):Promise<unknown>
  if(url==='/login'&&method==='POST'){
   await ready;const {username,password}=jsonBody(init);
   await signInWithEmailAndPassword(auth,String(username).trim(),String(password));
-  try{return await staff()}catch(e){await signOut(auth).catch(()=>{});throw e}
+  return completeStaffLogin(staff,()=>signOut(auth));
+ }
+ if(url==='/login/google'&&method==='POST'){
+  await ready;
+  const provider=new GoogleAuthProvider();
+  provider.setCustomParameters({prompt:'select_account'});
+  await signInWithPopup(auth,provider);
+  return completeStaffLogin(staff,()=>signOut(auth));
  }
  if(url==='/password-reset'&&method==='POST'){
   auth.languageCode='de';

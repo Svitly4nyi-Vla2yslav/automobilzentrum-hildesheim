@@ -4,14 +4,14 @@ Ukrainische Schritt-für-Schritt-Anleitung: [firebase-guide-uk.md](firebase-guid
 
 ## Architektur
 - Cloud Firestore: `vehicles/{vehicleId}`, `inquiries/{anonymousUid}`, `staff/{uid}`.
-- Firebase Authentication: E-Mail/Passwort für Mitarbeiter und anonyme Identität für einzelne Kundenanfragen.
+- Firebase Authentication: Google (bevorzugt), E-Mail/Passwort (Alternative) für Mitarbeiter und anonyme Identität für einzelne Kundenanfragen.
 - Cloud Storage: `vehicles/{vehicleId}/{photo}` und getrennt `inquiryUploads/{uid}/{slot}`. Kundenbilder werden nur über einen autorisierten Mitarbeiter-Download abgerufen, nicht über öffentlich ausgegebene Download-URLs.
 - Die neue Integration verwendet das modulare Web SDK. Express/MongoDB bleibt als alternative Betriebsart erhalten (`VITE_DATA_MODE=express`); keine automatische Datenmigration zwischen den Systemen.
 - Ohne Backend-Konfiguration zeigt die statische Vorschau sechs ausdrücklich als Beispiele markierte Fahrzeuge; Eine isolierte Mitarbeiter-Demo mit ausschließlich fiktiven Daten ist verfügbar; Änderungen bleiben im Arbeitsspeicher der Registerkarte und werden weder veröffentlicht noch an das Backend übermittelt.
 
 ## Einrichtung durch den Projektinhaber
 1. Firebase Console → bestehendes AMZ-Projekt öffnen. Firestore in Production Mode erstellen, sofern noch nicht vorhanden; für neue Ressourcen eine geeignete EU-Region auswählen. Keine vorhandene Datenbank überschreiben oder Region unüberlegt wechseln.
-2. Authentication → Sign-in method → Email/Password und Anonymous aktivieren. Mitarbeiter nur persönlich provisionieren: Users → Add user, individuelle E-Mail und sicheres Passwort. UID kopieren, in Firestore eine Collection `staff` und ein Dokument mit der UID als Dokument-ID und Feld `role` (String, `owner` oder `employee`) erstellen. Keine öffentlichen Anmeldungen als Mitarbeiter. Rolle entfernen, um Zugriff zu widerrufen.
+2. Authentication → Sign-in method → Google, Email/Password und Anonymous aktivieren. Unter Settings → Authorised domains den eigenen Produktionsdomain für OAuth eintragen. Mitarbeiter können sich erstmals mit Google anmelden, ohne dadurch Verwaltungszugriff zu erhalten. Alternativ ein persönliches E-Mail-Konto unter Users anlegen. Die aktuelle UID kopieren, in Firestore eine Collection `staff` und ein Dokument mit dieser UID als Dokument-ID und Feld `role` (String, `owner` oder `employee`) erstellen. Keine öffentliche Mitarbeiterfreigabe. Wird ein Auth-Konto neu erstellt, muss die Rolle der neuen UID zugeordnet werden. Rolle entfernen, um Zugriff zu widerrufen.
 3. Storage einrichten (Blaze mit Billing-Konto erforderlich; vor Aktivierung Kosten prüfen und Budgetwarnungen setzen, diese sind keine harte Kostengrenze). Bestehenden Bucket nicht ersetzen. Den Bucket-Namen exakt aus der Web-App-Konfiguration übernehmen.
 4. Vor öffentlicher Verbindung die Regeln mit einem autorisierten Projektkonto bereitstellen. Projekt-ID sorgfältig prüfen, vorhandene Regeln vergleichen und sichern:
    ```bash
