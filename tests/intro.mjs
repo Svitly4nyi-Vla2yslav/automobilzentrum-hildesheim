@@ -19,7 +19,25 @@ try {
     // The local yellow pulse must peak only after the logo has docked,
     // before the reveal, and be extinguished by the time the intro ends.
     const flash = page.locator('.parking-flash');
-    assert.equal(await flash.locator('.parking-flash-core').count(), 2);
+    assert.equal(await flash.locator('.logo-light').count(), 2);
+    // Glows are independent of the original bitmap — no hard polygon or
+    // image crop, and at peak the lamp actually extends beyond the artwork.
+    const geometry = await flash.evaluate(el => {
+      const field=el.getBoundingClientRect();
+      const head=el.querySelector('.logo-light-headlight');
+      const line=el.querySelector('.logo-light-underline');
+      return {
+        overflow:getComputedStyle(el).overflow,
+        right:head.getBoundingClientRect().right-field.right,
+        width:line.offsetWidth/field.width,
+        clip:[head,line].map(light=>getComputedStyle(light).clipPath),
+        bitmap:[head,line].map(light=>getComputedStyle(light).backgroundImage),
+      };
+    });
+    assert.equal(geometry.overflow,'visible');
+    assert.ok(geometry.right>0&&geometry.width>1,JSON.stringify(geometry));
+    assert.deepEqual(geometry.clip,['none','none']);
+    assert.deepEqual(geometry.bitmap,['none','none']);
     const pulse = await flash.evaluate(el => {
       const animation = el.getAnimations().find(a => a.animationName === 'parking-flash');
       if (!animation) throw new Error('Final yellow pulse is missing');
@@ -61,6 +79,26 @@ try {
       }
     }
     await page.locator('.intro').waitFor({ state: 'detached', timeout: 5000 });
+    const headerGlow = page.locator('header .header-logo-glow');
+    assert.equal(await headerGlow.locator('.logo-light').count(),2);
+    const rhythm=await headerGlow.evaluate(el=>{
+      const image=el.parentElement.querySelector('img').getBoundingClientRect();
+      const field=el.getBoundingClientRect();
+      const lights=[...el.querySelectorAll('.logo-light')];
+      const style=getComputedStyle(lights[0]);
+      const animation=lights[0].getAnimations().find(a=>a.animationName==='logo-breathe');
+      if(!animation)throw Error('Missing header glow rhythm');
+      const time=animation.currentTime;
+      animation.pause();
+      const opacity=[0,2800,5600].map(t=>{animation.currentTime=t;return Number(getComputedStyle(lights[0]).opacity)});
+      animation.currentTime=time;animation.play();
+      return {opacity,iteration:style.animationIterationCount,duration:style.animationDuration, alignment:Math.abs(image.top-field.top)+Math.abs(image.height-field.height)};
+    });
+    assert.deepEqual(rhythm.opacity,[.24,.88,.24]);
+    assert.equal(rhythm.iteration,'infinite');
+    assert.equal(rhythm.duration,'5.6s');
+    assert.ok(rhythm.alignment<1,JSON.stringify(rhythm));
+    assert.equal(await page.locator('footer .header-logo-glow').count(),0);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), viewport.width);
     assert.equal(await page.getByRole('button', { name: /pausieren|abspielen|Automatik starten/i }).count(),0);
     await page.waitForFunction(() => !document.querySelector('.hero-film').paused);
@@ -73,6 +111,7 @@ try {
     await reduced.getByRole('heading', { name: 'Ihr nächster Wagen. Ihr gutes Gefühl.' }).waitFor();
     assert.equal(await reduced.locator('.intro').count(), 0);
     assert.equal(await reduced.locator('.hero-film').count(), 0);
+    assert.equal(await reduced.locator('header .logo-light-headlight').evaluate(el=>getComputedStyle(el).animationName),'none');
     if (process.env.CAPTURE_INTRO) {
       const dir = `/tmp/amz-parking-qa/reduced/${viewport.width}`;
       await mkdir(dir, { recursive: true });

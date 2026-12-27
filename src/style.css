@@ -378,17 +378,32 @@ header .menu-toggle{border-radius:50%}
 .parking-car{clip-path:polygon(24% 12%,100% 12%,100% 47.2%,84% 47.2%,80% 43.5%,76% 42.2%,24% 40%);animation:parking-car 3.4s cubic-bezier(.15,.83,.2,1) both}
 .parking-line{clip-path:polygon(17% 66%,100% 66%,100% 79%,17% 79%,17% 73%,22% 72%);animation:parking-line 3.4s cubic-bezier(.18,.8,.2,1) both}
 .parking-complete{mix-blend-mode:screen;animation:parking-complete 3.4s linear both}
-/* Finale: enhance the original yellow contours, plus two localized blooms.
-   One pulse at the docked-logo beat, before the curtain reveals the website. */
-.parking-flash{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;animation:parking-flash 3.4s linear both}
-.parking-flash-core{position:absolute;inset:0;background:url('/media/logo.webp') center/100% 100% no-repeat;mix-blend-mode:screen;filter:brightness(2.45) saturate(1.45)}
-.parking-flash-headlight{clip-path:polygon(80% 36%,84% 36%,99% 42.8%,97% 46.5%,83.5% 46.5%,80% 40%)}
-.parking-flash-underline{clip-path:polygon(17% 72.8%,35% 68.7%,49% 67.7%,72% 67.5%,96% 69.5%,96% 71%,49% 72.4%,17% 74.4%)}
-.parking-flash::before,.parking-flash::after{content:"";position:absolute;mix-blend-mode:screen;pointer-events:none}
-.parking-flash::before{left:76%;top:32%;width:29%;height:18%;transform:rotate(9deg);background:radial-gradient(ellipse at 54% 46%,#fff5b9 0%,#ffe03bc9 9%,#ffb00075 28%,#ff980026 48%,transparent 73%),radial-gradient(ellipse at 53% 50%,#ffd237c9 0%,#ffb00048 40%,transparent 73%)}
-.parking-flash::after{left:14%;top:62%;width:83%;height:17%;background:radial-gradient(ellipse at 32% 50%,#fffbd0 0%,#ffe259d9 8%,#ffb00058 25%,transparent 55%),radial-gradient(ellipse at 50% 50%,#ffe251b8 0%,#ffb8006b 28%,#ff980025 48%,transparent 71%)}
+/* Light is a separate, oversized layer. Each ellipse reaches zero alpha
+   BEFORE its own bounds; nothing is clipped to the original logo bitmap. */
+.logo-light-field{position:absolute;display:block;inset:0;overflow:visible;pointer-events:none;mix-blend-mode:screen}
+.logo-light-field .logo-light{position:absolute;display:block;overflow:visible;pointer-events:none;translate:-50% -50%;transform-origin:center}
+.logo-light::before,.logo-light::after{content:"";position:absolute;pointer-events:none;background-repeat:no-repeat;mix-blend-mode:screen}
+/* Anchor to the actual right headlamp and gold underline on the 1920x819 canvas.
+   The halos extend substantially past the art, and taper smoothly on every edge. */
+.logo-light-headlight{left:89%;top:41.5%;width:64%;height:45%;rotate:9deg}
+.logo-light-headlight::before{inset:0;background:radial-gradient(ellipse 48% 48% at center,#ffdc50a8 0%,#ffb90075 15%,#ff9b0038 40%,#ff8b0012 67%,transparent 100%)}
+.logo-light-headlight::after{inset:41% 5%;background:radial-gradient(ellipse 48% 46% at center,#fffacd 0%,#ffe25fdf 10%,#ffbe0080 29%,#ff9c002b 57%,transparent 100%)}
+.logo-light-underline{left:55%;top:70%;width:122%;height:36%}
+.logo-light-underline::before{inset:0;background:radial-gradient(ellipse 32% 47% at 39% 50%,#ffca4299 0%,#ffb00056 23%,#ff930024 48%,transparent 100%),radial-gradient(ellipse 48% 46% at center,#ffc32366 0%,#ffab0038 22%,#ff8b0015 53%,transparent 100%)}
+.logo-light-underline::after{inset:42% 5%;background:radial-gradient(ellipse 29% 46% at 37% 50%,#fffac5 0%,#ffeb6ac9 12%,#ffc42465 30%,transparent 100%),radial-gradient(ellipse 48% 46% at center,#ffe057ab 0%,#ffbf2780 20%,#ff9e0024 54%,transparent 100%)}
+/* One expanding flash before the existing aperture transition. */
+.parking-art{overflow:visible}
+.parking-flash{animation:parking-flash 3.4s linear both}
+.parking-flash .logo-light{animation:parking-bloom 3.4s linear both}
 @keyframes parking-flash{0%,68%{opacity:0}74%,76%{opacity:1}81%{opacity:.42}87%,100%{opacity:0}}
-@media(prefers-reduced-motion:reduce){.parking-flash{display:none}}
+@keyframes parking-bloom{0%,68%{scale:.72}74%{scale:1}81%{scale:1.28}87%,100%{scale:1.45}}
+/* The header light field is aligned to the image canvas rather than the
+   taller header container. The gentle rhythm continues across public routes. */
+.brand.wordmark .header-logo-glow{display:block;inset:auto;left:0;top:50%;width:100%;aspect-ratio:1920/819;transform:translateY(-50%);opacity:.76}
+.header-logo-glow .logo-light{animation:logo-breathe 5.6s ease-in-out infinite}
+.header-logo-glow .logo-light-underline{animation-delay:-.65s}
+@keyframes logo-breathe{0%,100%{opacity:.24;scale:.86}50%{opacity:.88;scale:1.13}}
+@media(prefers-reduced-motion:reduce){.parking-flash{display:none}.header-logo-glow .logo-light{animation:none;opacity:.44;scale:1}}
 @keyframes parking-fixed{0%{opacity:0;filter:blur(8px)}13%,68%{opacity:1;filter:blur(0)}74%,100%{opacity:0}}
 @keyframes parking-car{0%,10%{transform:translateX(65%) translateY(-4%);opacity:0;filter:blur(4px)}22%{opacity:1}55%{transform:translateX(-1%);filter:blur(0)}64%,70%{transform:translateX(0);opacity:1}74%,100%{opacity:0;transform:translateX(0)}}
 @keyframes parking-line{0%,16%{opacity:0;transform:translateX(-58%)}31%{opacity:1}58%{transform:translateX(.5%)}64%,70%{transform:translateX(0);opacity:1}74%,100%{opacity:0;transform:translateX(0)}}

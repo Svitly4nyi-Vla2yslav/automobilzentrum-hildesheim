@@ -5,7 +5,7 @@ import {motion,AnimatePresence,useReducedMotion,useScroll,useTransform} from 'mo
 import {ArrowUpRight,ArrowRight,ArrowDown,ArrowLeft,List,X,Phone,MapPin,Check,Car,SlidersHorizontal,EnvelopeSimple} from '@phosphor-icons/react';
 import {api,makes,fuels,gears,bodies,money,type Vehicle} from './types';
 import Admin from './Admin';
-import BrandLogo from './BrandLogo';
+import BrandLogo,{LogoGlow} from './BrandLogo';
 import {Catalog,Detail,VehicleCard,useStock,StockState,PreviewNotice} from './VehiclePages';
 import PhotoUpload from './PhotoUpload';
 import {placeholderFor} from './demoVehicles';
@@ -14,9 +14,9 @@ import {BrandMarquee, SocialLinks, Hours, ContactDetails, HomeContact, PurchaseS
 import './style.css';
 const nav=[['Fahrzeuge','/fahrzeuge'],['Fahrzeug verkaufen','/ankauf'],['Suchauftrag','/suchauftrag'],['Leistungen','/leistungen'],['Über uns','/ueber-uns'],['Kontakt','/kontakt']];
 const services=[['Fahrzeugverkauf','Ausgewählte Gebrauchtwagen mit nachvollziehbarer Historie.','/fahrzeuge'],['Fahrzeugankauf','Wir bewerten Ihr bisheriges Fahrzeug persönlich und fair.','/ankauf'],['Finanzierung','Gemeinsam besprechen wir passende Finanzierungsmöglichkeiten.','/kontakt?art=Finanzierung'],['Beratung & Service','Wir begleiten Sie vor und nach dem Kauf.','/kontakt'],['Fahrzeuggutachten','Zustandsbewertung und Wertermittlung auf Wunsch.','/kontakt'],['Fahrzeugaufbereitung','Innen- und Außenreinigung für Ihren Wagen.','/kontakt'],['Kommissionsverkauf','Wir unterstützen Sie beim Verkauf Ihres Fahrzeugs.','/kontakt'],['Inzahlungnahme','Wir besprechen die Bewertung und Verrechnung Ihres bisherigen Fahrzeugs.','/ankauf'],['Zulassung & Formalitäten','Unterstützung bei Fragen zur Anmeldung und den Fahrzeugpapieren.','/kontakt?art=Zulassung'],['Fahrzeuganlieferung','Fragen Sie nach den Möglichkeiten und Kosten einer Anlieferung.','/kontakt?art=Anlieferung']];
-function Brand({inactive=false}:{inactive?:boolean}) {
+function Brand({inactive=false,glow=false}:{inactive?:boolean;glow?:boolean}) {
   return <Link to="/" className="brand wordmark" aria-label="Automobilzentrum Hildesheim – Startseite" tabIndex={inactive?-1:undefined}>
-    <BrandLogo/>
+    <BrandLogo glow={glow}/>
   </Link>;
 }
 function Btn({to,children,ghost=false}:{to:string;children:ReactNode;ghost?:boolean}){return <Link className={'button '+(ghost?'outline':'')} to={to}>{children}<ArrowUpRight size={20}/></Link>}
@@ -48,7 +48,7 @@ function Header(){
   return <>
     <header className={scrolled||open?'solid':''}>
       <div className="header-shell">
-        <Brand inactive={open}/>
+        <Brand inactive={open} glow/>
         <nav className="desktop-nav" aria-label="Hauptnavigation" inert={open}>
           {topLinks.map(([title,to])=><Link key={to} to={to} aria-current={loc.pathname===to?'page':undefined}>{title}</Link>)}
         </nav>
@@ -95,10 +95,7 @@ function Intro() {
         <img className="parking-car" src="/media/parking/car.webp" alt="" fetchPriority="high"/>
         <img className="parking-line" src="/media/parking/underline.webp" alt="" fetchPriority="high"/>
         <img className="parking-complete" src="/media/logo.webp" alt="" fetchPriority="high"/>
-        <div className="parking-flash" aria-hidden="true">
-          <span className="parking-flash-core parking-flash-headlight"/>
-          <span className="parking-flash-core parking-flash-underline"/>
-        </div>
+        <LogoGlow variant="intro"/>
       </div>
     </div>
   );
