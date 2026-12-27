@@ -2,6 +2,18 @@
   command = "npm run build"
   publish = "dist"
 
+
+# Public Firebase web configuration; no administrator credentials.
+# Deploy previews remain isolated from the production database.
+[context.production.environment]
+  VITE_DATA_MODE = "firebase"
+  VITE_FIREBASE_API_KEY = "AIzaSyDALKY2x5vbOiE1JIq9pIGIIPUzRTSsCr8"
+  VITE_FIREBASE_AUTH_DOMAIN = "automobilzentrum-hildesheim.firebaseapp.com"
+  VITE_FIREBASE_PROJECT_ID = "automobilzentrum-hildesheim"
+  VITE_FIREBASE_STORAGE_BUCKET = "automobilzentrum-hildesheim.firebasestorage.app"
+  VITE_FIREBASE_APP_ID = "1:633286380016:web:68bcfe6179649f177bb535"
+  VITE_FIREBASE_MESSAGING_SENDER_ID = "633286380016"
+
 [[redirects]]
   from = "/*"
   to = "/index.html"

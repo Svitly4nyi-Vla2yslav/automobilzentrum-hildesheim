@@ -3,7 +3,7 @@ import { createServer } from 'vite';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 
-const server = await createServer({ server: { host: '127.0.0.1', port: 5182 } });
+const server = await createServer({envDir:false,envPrefix:"AMZ_TEST_", server: { host: '127.0.0.1', port: 5182 } });
 await server.listen();
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,

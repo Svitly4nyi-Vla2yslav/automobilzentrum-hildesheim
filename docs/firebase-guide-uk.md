@@ -1,5 +1,12 @@
 # Automobilzentrum Hildesheim — підключення Firebase
 
+## Поточний стан AMZ
+Проєкт `automobilzentrum-hildesheim`: Firestore `(default)` і Cloud Storage у `europe-west3` (Frankfurt). Email/Password та Anonymous увімкнені. Правила Firestore і Storage опубліковані; персональний користувач має запис `staff/{uid}` з роллю `owner`. Налаштовано доступ Storage до Firestore для перевірки правил.
+
+Робоча збірка Netlify отримує публічну конфігурацію з `[context.production.environment]` у `netlify.toml`. Preview-збірки та локальні браузерні тести не повинні працювати з реальною БД. Локальні браузерні тести ігнорують `.env.local` та змінні VITE під час виконання.
+
+**Ще перевірити перед прийомом реальних даних:** CORS для приватних фото, реальний вхід власника, створення чернетки, завантаження та отримання фото, анонімна заявка з окремої сесії, правила в емуляторі, App Check, бюджетні сповіщення, резервне копіювання. Не відкривати загальний доступ до БД.
+
 ## 0. Що вже є
 Сайт і адміністративний інтерфейс опубліковані через GitHub/Netlify. Перед підключенням можна відкрити `/admin`: у режимі без Firebase один пробіл в обох полях входу або кнопка «Demo öffnen» відкриває **ізольовану демонстрацію**. У ній лише вигадані тестові дані, зміни живуть у пам'яті вкладки та не надсилаються в бекенд. Перезавантаження скидає їх. Не вводити реальні персональні дані. Після підключення Firebase демонстраційний вхід вимикається.
 
@@ -52,11 +59,14 @@ npx firebase-tools deploy --project YOUR_PROJECT_ID --only firestore:rules,stora
 ```
 Команди виконує власник із відповідними дозволами. Не розгортай правила з тестового проєкту в інший проєкт. Для браузерних завантажень фото використай `firebase-cors.json` із доменом сайту:
 ```bash
-gcloud storage buckets update gs://EXACT_BUCKET --cors-file=firebase-cors.json
+gcloud storage buckets update gs://automobilzentrum-hildesheim.firebasestorage.app --cors-file=firebase-cors.json
 ```
 Власнику потрібно авторизувати Google Cloud CLI. Підстав точну назву bucket, не Project ID.
 
 ## 7. Netlify
+У цьому репозиторії робочі публічні змінні вже додані до `netlify.toml` для production. Перевір новий deploy; ручні змінні в Netlify потрібні тільки якщо налаштування зміняться. Не додавай конфліктні значення в UI.
+
+Альтернативне ручне налаштування:
 1. Відкрий Netlify → Automobilzentrum Hildesheim → Site configuration → Environment variables.
 2. Add variable, Build scope, підстав значення з firebaseConfig:
 ```dotenv
@@ -115,6 +125,6 @@ npx firebase-tools login
 npx firebase-tools use automobilzentrum-hildesheim
 ```
 
-Netlify залишається хостингом публічного сайту. Для переключення робочого сайту з демонстрації на Firebase потрібні створене сховище, опубліковані правила, персональний запис owner та фінальна перевірка. Firebase Hosting не потрібен.
+Netlify залишається хостингом публічного сайту. Режим Firebase увімкнено в production-конфігурації; перед реальним запуском потрібна фінальна перевірка. Firebase Hosting не потрібен.
 
 Не вводь реальні дані клієнтів, доки не перевірено авторизацію, завантаження та приватність заявок, протидію зловживанням, CORS і резервне копіювання.

@@ -2,7 +2,7 @@ import {chromium} from 'playwright';
 import {createServer} from 'vite';
 import assert from 'node:assert/strict';
 import {mkdir,readFile,copyFile} from 'node:fs/promises';
-const server=await createServer({server:{host:'127.0.0.1',port:5187}});await server.listen();
+const server=await createServer({envDir:false,envPrefix:"AMZ_TEST_",server:{host:'127.0.0.1',port:5187}});await server.listen();
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 const base='http://127.0.0.1:5187';
 try{

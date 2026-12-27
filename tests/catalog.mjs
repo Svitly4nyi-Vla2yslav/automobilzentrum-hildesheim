@@ -2,7 +2,7 @@ import {chromium} from 'playwright';
 import {createServer} from 'vite';
 import assert from 'node:assert/strict';
 import {readFile,mkdir} from 'node:fs/promises';
-const server=await createServer({server:{host:'127.0.0.1',port:5186}});await server.listen();
+const server=await createServer({envDir:false,envPrefix:"AMZ_TEST_",server:{host:'127.0.0.1',port:5186}});await server.listen();
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 const base='http://127.0.0.1:5186';
 const real={_id:'test-real',make:'Audi',model:'A4 Avant',year:2021,registration:'2021-08',mileage:70000,fuel:'Diesel',transmission:'Automatik',price:24000,power:150,body:'Kombi',color:'Grau',trim:'Business',description:'Verifizierte Testdaten für die Browserprüfung.',equipment:'Sitzheizung\nParkhilfe\nBluetooth',doors:5,seats:5,owners:1,status:'available',demo:false,photos:Array.from({length:6},(_,i)=>'/media/vehicle-placeholder-'+['sedan','suv','compact'][i%3]+'.webp')};
