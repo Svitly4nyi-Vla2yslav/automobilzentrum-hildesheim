@@ -768,3 +768,14 @@ footer .studio-credit:hover{color:var(--gold)}
 .crm .metric>span{padding-right:17px}
 .crm .metric small{font-size:.76rem;line-height:1.35;color:#64798b;overflow-wrap:anywhere}
 .crm-preview-note{font-size:.8rem;color:#64798b;margin:12px 0 0;line-height:1.5}
+
+/* Owner-only staff approval workflow */
+.admin-login .staff-login-hint{margin:0;color:#aab8c5;font-size:.81rem;line-height:1.55}
+.staff-notification{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 18px;padding:14px 18px;border:1px solid #e8ca6c;border-radius:12px;background:#fff7da;color:#4a390b;cursor:pointer;text-align:left}
+.staff-notification>span{display:grid;gap:3px;flex:1;min-width:0}.staff-notification small{color:#745e20;font-size:.8rem}.staff-notification:hover{background:#ffefb2}
+.staff-access{display:grid;gap:18px}.staff-access-intro{display:flex;align-items:center;gap:10px;margin:0}.staff-access-intro svg{flex:none;color:#916c02}
+.staff-request-row{display:flex;align-items:center;gap:12px;padding:15px 0;border-bottom:1px solid #dce5ed}.staff-request-row:last-child{border-bottom:0}
+.staff-avatar{display:grid;place-items:center;flex:none;width:42px;height:42px;background:#edf3f7;color:#526b80;border-radius:50%}
+.staff-request-id{display:grid;gap:6px;min-width:0;flex:1;color:#203747}.staff-request-id strong{overflow-wrap:anywhere}.staff-request-id small{color:#607689;font-size:.76rem;overflow-wrap:anywhere}.staff-request-id .crm-status{justify-self:start}
+.staff-review-actions{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end}.staff-review-actions .staff-approve{background:#fff0b7;color:#674d07;border-color:#deb747}.staff-review-actions .staff-approve:hover{background:#ffdf75}
+@media(max-width:600px){.staff-request-row{flex-wrap:wrap}.staff-review-actions{width:100%;justify-content:flex-start;padding-left:54px}.staff-notification{padding:12px}.staff-access .crm-panel-head h2{font-size:1.08rem}}

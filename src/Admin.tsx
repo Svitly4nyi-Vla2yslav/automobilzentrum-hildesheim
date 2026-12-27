@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {Link} from 'react-router-dom';
-import {Car,House,Tray,Images,Coins,Plug,SignOut,ArrowUpRight,Plus,MagnifyingGlass,FilePdf,PencilSimple,Trash,ArrowClockwise,Eye,EyeSlash,ArrowLeft,CaretDown} from '@phosphor-icons/react';
+import {Car,House,Tray,Images,Coins,Plug,SignOut,ArrowUpRight,Plus,MagnifyingGlass,FilePdf,PencilSimple,Trash,ArrowClockwise,Eye,EyeSlash,ArrowLeft,CaretDown,Users,ShieldCheck} from '@phosphor-icons/react';
 import BrandLogo from './BrandLogo';
 import VehicleEditor,{blankVehicle,statusLabels} from './VehicleEditor';
 import {api,money,firebaseEnabled,firebaseRequested,expressOnly,downloadInquiryPhoto,type Vehicle,type Inquiry} from './types';
@@ -8,7 +8,8 @@ import {placeholderFor,demoVehicles} from './demoVehicles';
 import {vehicleName,km} from './vehicleData';
 import {vehicleSaveIssue} from './vehicleEditorLogic';
 import {summarizeInventory} from './adminInventory';
-type User={username:string;role:string};
+import StaffAccessPanel from './StaffAccessPanel';
+import {requestStatusMessage,type StaffUser as User,type StaffRequest,type StaffDecision,type GoogleStaffResult} from './staffLogin';
 const pages=[['Übersicht',House],['Fahrzeuge',Car],['Anfragen',Tray],['Medien',Images],['Finanzierung',Coins],['Integrationen',Plug]] as const;
 const previewAllowed=!firebaseEnabled&&!expressOnly;
 const demoInquiries:Inquiry[]=[
@@ -21,9 +22,12 @@ export default function Admin(){
  const [user,setUser]=useState<User|null>(null),[checking,setChecking]=useState(true),[error,setError]=useState(''),[info,setInfo]=useState(''),[page,setPage]=useState<string>('Übersicht'),[cars,setCars]=useState<Vehicle[]>([]),[inquiries,setInquiries]=useState<Inquiry[]>([]),[editing,setEditing]=useState<Partial<Vehicle>|null>(null),[editStep,setEditStep]=useState(0),[busy,setBusy]=useState(false),[search,setSearch]=useState(''),[statusFilter,setStatusFilter]=useState('all'),[inquiryFilter,setInquiryFilter]=useState('all');
  const [email,setEmail]=useState(''),[showPassword,setShowPassword]=useState(false),[resetMode,setResetMode]=useState(false),[authMessage,setAuthMessage]=useState(''),[emailExpanded,setEmailExpanded]=useState(!firebaseEnabled),[googleBusy,setGoogleBusy]=useState(false);
  const [vehicleLoad,setVehicleLoad]=useState<'loading'|'ready'|'error'>('loading'),[inquiryLoad,setInquiryLoad]=useState<'loading'|'ready'|'error'>('loading');
+ const [staffRequests,setStaffRequests]=useState<StaffRequest[]>([]),[staffLoading,setStaffLoading]=useState(true),[staffError,setStaffError]=useState(''),[staffCapped,setStaffCapped]=useState(false),[reviewing,setReviewing]=useState<string|null>(null);
  const reloadSequence=useRef(0);
  const objectUrls=useRef<string[]>([]);
  const demo=user?.role==='preview';
+ const canReview=firebaseEnabled&&user?.role==='owner';
+ const pendingStaff=staffRequests.filter(r=>r.role==='pending').length;
  const clearUrls=()=>{objectUrls.current.forEach(URL.revokeObjectURL);objectUrls.current=[]};
  useEffect(()=>()=>clearUrls(),[]);
  async function reload(){
@@ -35,11 +39,31 @@ export default function Admin(){
  }
  useEffect(()=>{let alive=true;api<User>('/session').then(u=>{if(alive)setUser(u)}).catch(()=>{}).finally(()=>{if(alive)setChecking(false)});return()=>{alive=false}},[]);
  useEffect(()=>{if(user&&!demo)void reload()},[user]);
+ useEffect(()=>{
+  if(!canReview){setStaffRequests([]);setStaffLoading(true);setStaffError('');setStaffCapped(false);return}
+  let active=true,stop:undefined|(()=>void);setStaffLoading(true);setStaffError('');
+  void import('./firebaseApi').then(({watchStaffRequests})=>watchStaffRequests((rows,capped)=>{if(active){setStaffRequests(rows);setStaffCapped(capped);setStaffLoading(false);setStaffError('')}},message=>{if(active){setStaffError(message);setStaffLoading(false)}})).then(unsubscribe=>{if(active)stop=unsubscribe;else unsubscribe()}).catch(()=>{if(active){setStaffError('Mitarbeiterzugänge konnten nicht geladen werden.');setStaffLoading(false)}});
+  return ()=>{active=false;stop?.()};
+ },[canReview,user?.uid]);
+ useEffect(()=>{
+  if(!firebaseEnabled||!user?.uid)return;
+  let active=true,stop:undefined|(()=>void);
+  void import('./firebaseApi').then(({watchOwnStaffAccess})=>watchOwnStaffAccess(user.uid!,()=>{
+   if(!active)return;clearSession();setAuthMessage('Ihr Zugang ist nicht mehr freigegeben. Bitte wenden Sie sich an die Geschäftsleitung.');void api('/logout',{method:'POST'}).catch(()=>{});
+  })).then(unsubscribe=>{if(active)stop=unsubscribe;else unsubscribe()}).catch(()=>{});
+  return ()=>{active=false;stop?.()};
+ },[user?.uid]);
+ async function reviewRequest(request:StaffRequest,decision:StaffDecision){
+  if(!canReview||reviewing)return;
+  const question=decision==='approve'?`Zugang für ${request.email} als Mitarbeiter freigeben? Die Person kann Fahrzeuge, Fotos und Kundenanfragen verwalten.`:decision==='revoke'?`Zugang für ${request.email} entziehen?`:`Anfrage von ${request.email} ablehnen?`;
+  if(!confirm(question))return;setReviewing(request.uid);setStaffError('');setInfo('');
+  try{await api('/admin/staff/'+encodeURIComponent(request.uid),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({decision})});setInfo(decision==='approve'?'Mitarbeiterzugang freigegeben.':decision==='revoke'?'Mitarbeiterzugang entzogen.':'Zugriffsanfrage abgelehnt.')}catch(e){setStaffError((e as Error).message)}finally{setReviewing(null)}
+ }
  function enterPreview(){if(!previewAllowed)return;setUser({username:'Demo',role:'preview'});setCars(demoVehicles.map(v=>({...v,photos:[...v.photos]})));setInquiries(demoInquiries.map(i=>({...i})));setVehicleLoad('ready');setInquiryLoad('ready');setPage('Übersicht');setError('')}
  async function googleLogin(){
   if(busy||!firebaseEnabled)return;
   setError('');setAuthMessage('');setBusy(true);setGoogleBusy(true);
-  try{setUser(await api<User>('/login/google',{method:'POST'}));setShowPassword(false)}catch(e){setError((e as Error).message)}finally{setBusy(false);setGoogleBusy(false)}
+  try{const result=await api<GoogleStaffResult>('/login/google',{method:'POST'});if(result.kind==='approved')setUser(result.user);else if(result.role==='pending')setAuthMessage(requestStatusMessage(result.role));else setError(requestStatusMessage(result.role));setShowPassword(false)}catch(e){setError((e as Error).message)}finally{setBusy(false);setGoogleBusy(false)}
  }
  function switchAuthMode(reset:boolean){setResetMode(reset);setShowPassword(false);setError('');setAuthMessage('')}
  async function login(e:FormEvent<HTMLFormElement>){e.preventDefault();if(busy)return;const fd=new FormData(e.currentTarget);setError('');setAuthMessage('');if(previewAllowed&&fd.get('username')===' '&&fd.get('password')===' '){enterPreview();return}setBusy(true);try{setUser(await api<User>('/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(fd))}));setShowPassword(false)}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
@@ -63,12 +87,14 @@ export default function Admin(){
  }
  async function remove(v:Vehicle){if(busy||!confirm('Fahrzeug „'+vehicleName(v)+'“ dauerhaft löschen? Für Verkäufe bitte den Status Verkauft verwenden.'))return;setBusy(true);setError('');try{if(demo)setCars(c=>c.filter(x=>x._id!==v._id));else{await api('/admin/vehicles/'+encodeURIComponent(v._id),{method:'DELETE'});await reload()}setInfo('Fahrzeug gelöscht.')}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
  async function changeInquiry(id:string,status:string){setError('');try{if(demo)setInquiries(i=>i.map(x=>x._id===id?{...x,status}:x));else{await api('/admin/inquiries/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status})});await reload()}}catch(e){setError((e as Error).message)}}
- async function logout(){try{if(!demo)await api('/logout',{method:'POST'});++reloadSequence.current;clearUrls();setUser(null);setCars([]);setInquiries([]);setVehicleLoad('loading');setInquiryLoad('loading');setEditing(null);setInfo('');setError('');setAuthMessage('');setResetMode(false);setShowPassword(false);setEmailExpanded(!firebaseEnabled)}catch(e){setError((e as Error).message)}}
+ function clearSession(){++reloadSequence.current;clearUrls();setUser(null);setCars([]);setInquiries([]);setStaffRequests([]);setStaffLoading(true);setStaffError('');setReviewing(null);setVehicleLoad('loading');setInquiryLoad('loading');setEditing(null);setInfo('');setError('');setAuthMessage('');setResetMode(false);setShowPassword(false);setEmailExpanded(!firebaseEnabled);setPage('Übersicht')}
+ async function logout(){try{if(!demo)await api('/logout',{method:'POST'});clearSession()}catch(e){setError((e as Error).message)}}
  async function exportPDF(v:Vehicle){try{const {downloadVehiclePDF}=await import('./vehiclePdf');await downloadVehiclePDF(v)}catch{setError('PDF konnte nicht erstellt werden.')}}
  if(checking)return <div className="admin-login">Wird geladen …</div>;
  if(!user)return <div className="admin-login"><form key={resetMode?'reset':'login'} onSubmit={resetMode?resetPassword:login} lang="de"><Link to="/" className="brand wordmark" aria-label="Automobilzentrum Hildesheim – Startseite"><BrandLogo/></Link><h1>{resetMode?'Passwort zurücksetzen':'Mitarbeiterbereich'}</h1><p>{resetMode?'Geben Sie die E-Mail-Adresse Ihres Mitarbeiterkontos ein.':'Willkommen in Ihrer Fahrzeugverwaltung.'}</p>{previewAllowed&&<p className="admin-notice">{firebaseRequested?'Firebase-Konfiguration unvollständig.':'Firebase ist noch nicht verbunden.'} Die isolierte Demo enthält ausschließlich Testdaten.</p>}
  {firebaseEnabled&&!resetMode&&<>
   <button type="button" className="button google-login-button" disabled={busy} onClick={()=>void googleLogin()}><img src="/media/brands/google-signin.svg" alt="" width="21" height="21"/>{googleBusy?'Google-Anmeldung …':'Mit Google anmelden'}</button>
+  <p className="staff-login-hint">Beim ersten Google-Login wird automatisch eine Freigabe beim Inhaber beantragt.</p>
   <button type="button" className="email-login-toggle" disabled={busy} aria-expanded={emailExpanded} aria-controls="admin-email-panel" onClick={()=>{setEmailExpanded(v=>!v);setShowPassword(false);setError('');setAuthMessage('')}}>Mit E-Mail und Passwort anmelden <CaretDown size={18} aria-hidden="true"/></button>
  </>}
  {error&&<p role="alert" className="error">{error}</p>}{authMessage&&<p role="status" className="auth-success" aria-live="polite">{authMessage}</p>}
@@ -92,11 +118,13 @@ export default function Admin(){
  const filtered=cars.filter(c=>(statusFilter==='all'||c.status===statusFilter)&&(!search||[c.make,c.model,c.trim,c.stockNumber].join(' ').toLowerCase().includes(search.toLowerCase())));
  const shownInquiries=inquiries.filter(i=>inquiryFilter==='all'||i.kind===inquiryFilter||i.status===inquiryFilter);
  return <div className="admin crm">
-  <aside className="crm-sidebar"><Link to="/" className="brand wordmark" aria-label="Automobilzentrum Hildesheim – Startseite"><BrandLogo/></Link><div className="crm-workspace"><span className="crm-user-dot">{demo?'D':'A'}</span><div><strong>AMZ Verwaltung</strong><small>{demo?'Isolierte Vorschau':user.role==='owner'?'Inhaber':'Mitarbeiter'}</small></div></div><nav aria-label="Verwaltung">{pages.map(([p,Icon])=><button key={p} className={p===page?'active':''} onClick={()=>navigate(p)}><Icon size={20}/>{p}{p==='Anfragen'&&newLeads.length>0&&<span className="crm-count">{newLeads.length}</span>}</button>)}</nav><div className="crm-side-bottom"><Link to="/"><ArrowUpRight size={18}/> Zur Website</Link><button onClick={logout}><SignOut size={18}/> Abmelden</button></div></aside>
+  <aside className="crm-sidebar"><Link to="/" className="brand wordmark" aria-label="Automobilzentrum Hildesheim – Startseite"><BrandLogo/></Link><div className="crm-workspace"><span className="crm-user-dot">{demo?'D':'A'}</span><div><strong>AMZ Verwaltung</strong><small>{demo?'Isolierte Vorschau':user.role==='owner'?'Inhaber':'Mitarbeiter'}</small></div></div><nav aria-label="Verwaltung">{(canReview?[...pages,['Mitarbeiter',Users] as const]:pages).map(([p,Icon])=><button key={p} className={p===page?'active':''} onClick={()=>navigate(p)}><Icon size={20}/>{p}{p==='Anfragen'&&newLeads.length>0&&<span className="crm-count">{newLeads.length}</span>}{p==='Mitarbeiter'&&pendingStaff>0&&<span className="crm-count" aria-label={`${pendingStaff} offene Zugriffsanfragen`}>{pendingStaff}</span>}</button>)}</nav><div className="crm-side-bottom"><Link to="/"><ArrowUpRight size={18}/> Zur Website</Link><button onClick={logout}><SignOut size={18}/> Abmelden</button></div></aside>
   <main className="admin-content crm-main">
-   <div className="crm-heading"><div><p>{demo?'DEMO · KEINE ECHTEN DATEN':firebaseEnabled?'FIREBASE · PERSONALZUGANG':'EXPRESS · PERSONALZUGANG'}</p><h1>{page}</h1></div><button className="button gold-button" onClick={()=>edit({...blankVehicle})}><Plus size={21}/> Fahrzeug anlegen</button></div>
+   <div className="crm-heading"><div><p>{demo?'DEMO · KEINE ECHTEN DATEN':firebaseEnabled?'FIREBASE · PERSONALZUGANG':'EXPRESS · PERSONALZUGANG'}</p><h1>{page}</h1></div>{page!=='Mitarbeiter'&&<button className="button gold-button" onClick={()=>edit({...blankVehicle})}><Plus size={21}/> Fahrzeug anlegen</button>}</div>
    {demo&&<div className="crm-demo-banner">Demo-Modus: Änderungen gelten nur in diesem geöffneten Browser-Tab, werden nicht an Firebase gesendet und beim Neuladen verworfen. Keine Kundendaten eingeben.</div>}
    {error&&!editing&&<p className="error" role="alert">{error}</p>}{info&&<p role="status" className="crm-success">{info}</p>}
+   {canReview&&pendingStaff>0&&page!=='Mitarbeiter'&&<button type="button" className="staff-notification" onClick={()=>navigate('Mitarbeiter')}><ShieldCheck size={24}/><span aria-live="polite"><strong>{pendingStaff} {pendingStaff===1?'neue Zugriffsanfrage':'neue Zugriffsanfragen'}</strong><small>Mitarbeiterzugänge prüfen und freigeben</small></span><ArrowUpRight size={20}/></button>}
+   {page==='Mitarbeiter'&&canReview&&<StaffAccessPanel requests={staffRequests} loading={staffLoading} error={staffError} capped={staffCapped} reviewing={reviewing} onReview={reviewRequest}/>}
    {page==='Übersicht'&&<>
     {!demo&&<div className="crm-overview-tools"><span role="status">{vehicleLoad==='loading'||inquiryLoad==='loading'?'Daten werden geladen …':vehicleLoad==='error'||inquiryLoad==='error'?'Daten konnten nicht vollständig geladen werden.':'Aktuelle Bestandsübersicht'}</span><button className="admin-action" onClick={()=>{setError('');void reload()}} disabled={vehicleLoad==='loading'||inquiryLoad==='loading'}><ArrowClockwise size={18}/> Aktualisieren</button></div>}
     <div className="admin-grid crm-metrics">{metrics.map(m=><button key={m.label} className="metric" onClick={()=>{navigate(m.page);if(m.page==='Anfragen')setInquiryFilter(m.filter);else setStatusFilter(m.filter)}}><span>{m.label}</span><strong>{m.value}</strong>{m.detail&&<small>{m.detail}</small>}<ArrowUpRight size={19}/></button>)}</div>

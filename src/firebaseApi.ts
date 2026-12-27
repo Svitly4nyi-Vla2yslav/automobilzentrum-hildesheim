@@ -1,12 +1,12 @@
 import {initializeApp,getApps} from 'firebase/app';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,sendPasswordResetEmail,signInAnonymously,signOut,browserSessionPersistence,setPersistence,connectAuthEmulator} from 'firebase/auth';
-import {getFirestore,collection,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,query,where,limit,startAfter,serverTimestamp,connectFirestoreEmulator,type QueryDocumentSnapshot,type QueryConstraint} from 'firebase/firestore';
+import {getFirestore,collection,doc,getDoc,getDocFromServer,getDocs,setDoc,runTransaction,onSnapshot,updateDoc,deleteDoc,query,where,limit,startAfter,serverTimestamp,connectFirestoreEmulator,type QueryDocumentSnapshot,type QueryConstraint} from 'firebase/firestore';
 import {getStorage,ref,uploadBytes,deleteObject,getDownloadURL,getBlob,connectStorageEmulator} from 'firebase/storage';
 import {initializeAppCheck,ReCaptchaEnterpriseProvider} from 'firebase/app-check';
 import {z} from 'zod';
 import {firebaseConfig} from './firebaseConfig';
 import {requestPasswordReset} from './passwordReset';
-import {completeStaffLogin} from './staffLogin';
+import {completeStaffLogin,isStaffRole,isRequestRole,decisionRole,type StaffRequest,type GoogleStaffResult} from './staffLogin';
 import {demoVehicles} from './demoVehicles';
 import {assertImageBytes,validatePhotos} from './imageFiles';
 import type {Vehicle,Inquiry} from './types';
@@ -36,10 +36,63 @@ const jsonBody=(init?:RequestInit)=>JSON.parse(String(init?.body||'{}'));
 async function staff(){
  await ready;await auth.authStateReady();
  const u=auth.currentUser;if(!u||u.isAnonymous)throw Error('Bitte anmelden.');
- const record=await getDoc(doc(db,'staff',u.uid));
+ const record=await getDocFromServer(doc(db,'staff',u.uid));
  const role=record.data()?.role;
- if(!['owner','employee'].includes(role)){await signOut(auth);throw Error('Dieser Zugang ist nicht für die Verwaltung freigegeben.')}
+ if(!isStaffRole(role)){await signOut(auth);throw Error('Dieser Zugang ist nicht für die Verwaltung freigegeben.')}
  return {username:u.email||u.uid,role,uid:u.uid};
+}
+async function googleStaffLogin():Promise<GoogleStaffResult>{
+ await ready;
+ const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});
+ const {user}=await signInWithPopup(auth,provider);
+ try{
+  const target=doc(db,'staff',user.uid);
+  const current=await getDocFromServer(target);
+  let role:unknown=current.data()?.role;
+  if(!current.exists()){
+   if(!user.email||!user.emailVerified)throw Error('Bitte verwenden Sie ein bestätigtes Google-Konto.');
+   // A concurrent login cannot overwrite a decision or create a second request.
+   role=await runTransaction(db,async transaction=>{
+    const existing=await transaction.get(target);
+    if(existing.exists())return existing.data().role;
+    transaction.set(target,{role:'pending',email:user.email,requestedAt:serverTimestamp()});
+    return 'pending';
+   });
+  }
+  if(isStaffRole(role))return {kind:'approved',user:{username:user.email||user.uid,role,uid:user.uid}};
+  if(role==='pending'||role==='rejected'||role==='revoked'){
+   await signOut(auth);return {kind:'request',role};
+  }
+  throw Error('Dieser Zugang ist nicht für die Verwaltung freigegeben.');
+ }catch(error){await signOut(auth).catch(()=>{});throw error}
+}
+function staffRequest(row:QueryDocumentSnapshot):StaffRequest|null{
+ const data=row.data();if(!isRequestRole(data.role)||typeof data.email!=='string'||!data.requestedAt?.toDate)return null;
+ return {uid:row.id,email:data.email,role:data.role,requestedAt:data.requestedAt.toDate().toISOString(),decidedAt:data.decidedAt?.toDate?.().toISOString()};
+}
+export async function watchStaffRequests(report:(requests:StaffRequest[],capped:boolean)=>void,failed:(message:string)=>void):Promise<()=>void>{
+ await owner();let pending:StaffRequest[]|null=null,decided:StaffRequest[]|null=null,cappedPending=false,cappedDecided=false;
+ const publish=()=>{if(pending&&decided)report([...new Map([...pending,...decided].map(row=>[row.uid,row])).values()].sort((a,b)=>b.requestedAt.localeCompare(a.requestedAt)),cappedPending||cappedDecided)};
+ const bad=()=>failed('Mitarbeiterzugänge konnten nicht geladen werden. Bitte aktualisieren Sie die Seite.');
+ const pendingStop=onSnapshot(query(collection(db,'staff'),where('role','==','pending'),limit(100)),snapshot=>{pending=snapshot.docs.map(staffRequest).filter((x):x is StaffRequest=>!!x);cappedPending=snapshot.size===100;publish()},bad);
+ const decidedStop=onSnapshot(query(collection(db,'staff'),where('role','in',['employee','rejected','revoked']),limit(100)),snapshot=>{decided=snapshot.docs.map(staffRequest).filter((x):x is StaffRequest=>!!x);cappedDecided=snapshot.size===100;publish()},bad);
+ return ()=>{pendingStop();decidedStop()};
+}
+export async function watchOwnStaffAccess(uid:string,revoked:()=>void):Promise<()=>void>{
+ await ready;await auth.authStateReady();if(auth.currentUser?.uid!==uid)return ()=>{};
+ // Ignore cache-only snapshots: the server's role controls access.
+ return onSnapshot(doc(db,'staff',uid),{includeMetadataChanges:true},snapshot=>{if(!snapshot.metadata.fromCache&&!isStaffRole(snapshot.data()?.role))revoked()},()=>{});
+}
+async function reviewStaffRequest(uid:string,decision:unknown){
+ const reviewer=await owner();if(uid===reviewer.uid)throw Error('Der eigene Zugang kann nicht geändert werden.');
+ if(!uid||uid.includes('/'))throw Error('Ungültiger Zugang.');
+ await runTransaction(db,async transaction=>{
+  const target=doc(db,'staff',uid),current=await transaction.get(target),data=current.data();
+  const role=decisionRole(data?.role,decision);
+  if(!current.exists()||!role||!data?.requestedAt||typeof data.email!=='string')throw Error('Diese Zugriffsanfrage kann nicht mehr geändert werden.');
+  transaction.update(target,{role,decidedAt:serverTimestamp(),decidedBy:reviewer.uid});
+ });
+ return {ok:true};
 }
 async function owner(){const s=await staff();if(s.role!=='owner')throw Error('Nur der Inhaber darf diesen Vorgang ausführen.');return s}
 async function collect(name:string,...constraints:QueryConstraint[]){
@@ -110,13 +163,8 @@ export async function firebaseApi(url:string,init?:RequestInit):Promise<unknown>
   await signInWithEmailAndPassword(auth,String(username).trim(),String(password));
   return completeStaffLogin(staff,()=>signOut(auth));
  }
- if(url==='/login/google'&&method==='POST'){
-  await ready;
-  const provider=new GoogleAuthProvider();
-  provider.setCustomParameters({prompt:'select_account'});
-  await signInWithPopup(auth,provider);
-  return completeStaffLogin(staff,()=>signOut(auth));
- }
+ if(url==='/login/google'&&method==='POST')return googleStaffLogin();
+ if(url.startsWith('/admin/staff/')&&method==='PATCH')return reviewStaffRequest(decodeURIComponent(url.slice('/admin/staff/'.length)),jsonBody(init).decision);
  if(url==='/password-reset'&&method==='POST'){
   auth.languageCode='de';
   return requestPasswordReset(jsonBody(init).email,email=>sendPasswordResetEmail(auth,email));

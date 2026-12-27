@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {germanMonths,splitRegistration,joinRegistration,registrationYears} from '../src/registrationDate.ts';
 import {summarizeInventory} from '../src/adminInventory.ts';
-import {completeStaffLogin} from '../src/staffLogin.ts';
+import {completeStaffLogin,isStaffRole,isRequestRole,decisionRole,requestStatusMessage} from '../src/staffLogin.ts';
 import {requestPasswordReset} from '../src/passwordReset.ts';
 import {vehicleSaveIssue, toggleEquipment, editorPrimaryAction} from '../src/vehicleEditorLogic.ts';
 const draft={make:'Audi',model:'A4 Avant',year:2021,mileage:65000,power:150,fuel:'Diesel',transmission:'Automatik',body:'Kombi',price:19900,status:'draft',equipment:'ABS\nESP / ESC',demo:false};
@@ -72,4 +72,18 @@ test('overview counts match every stored record and value follows status changes
  assert.equal(report.catalogValue,39000);assert.equal(report.offerValue,17000);assert.equal(report.previewCount,2);
  cars[1].status='sold';const updated=summarizeInventory(cars);assert.equal(updated.counts.sold,2);assert.equal(updated.counts.available,1);assert.equal(updated.offerValue,0);assert.equal(updated.catalogValue,22000);
  assert.deepEqual(summarizeInventory([]).counts,{draft:0,available:0,reserved:0,sold:0});
+});
+
+test('only approved employee and owner roles are allowed into the admin area',()=>{
+ for(const role of ['pending','rejected','revoked',undefined,null,'admin','OWNER'])assert.equal(isStaffRole(role),false);
+ assert.equal(isStaffRole('owner'),true);assert.equal(isStaffRole('employee'),true);
+ assert.equal(isRequestRole('owner'),false);assert.equal(isRequestRole('pending'),true);
+ assert.match(requestStatusMessage('pending'),/wartet auf die Freigabe/);
+});
+test('staff approval uses explicit safe transitions with no owner escalation',()=>{
+ assert.equal(decisionRole('pending','approve'),'employee');assert.equal(decisionRole('pending','reject'),'rejected');
+ assert.equal(decisionRole('employee','revoke'),'revoked');assert.equal(decisionRole('revoked','approve'),'employee');assert.equal(decisionRole('rejected','approve'),'employee');
+ for(const role of ['owner','pending','employee','rejected','revoked',undefined])assert.equal(decisionRole(role,'owner'),null);
+ for(const action of ['approve','reject','revoke'])assert.equal(decisionRole('owner',action),null);
+ assert.equal(decisionRole('pending','revoke'),null);assert.equal(decisionRole('employee','approve'),null);
 });

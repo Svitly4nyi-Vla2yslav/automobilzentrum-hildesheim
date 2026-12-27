@@ -57,9 +57,31 @@ service cloud.firestore {
         boundedString(d.get('date',''),20) && boundedString(d.get('vehicle',''),160);
     }
     match /staff/{uid} {
-      // Only a Firebase project administrator can provision or revoke a staff role.
-      allow get: if signedIn() && request.auth.uid == uid;
-      allow list, create, update, delete: if false;
+      // A verified Google account may only create its OWN pending request.
+      // Pending/rejected/revoked are NOT staff roles; vehicle/inquiry/storage rules stay unchanged.
+      allow get: if signedIn() && (request.auth.uid == uid || role('owner'));
+      allow list: if role('owner');
+      allow create: if signedIn() && request.auth.uid == uid &&
+        request.auth.token.firebase.sign_in_provider == 'google.com' &&
+        request.auth.token.email_verified == true &&
+        request.resource.data.keys().hasOnly(['role','email','requestedAt']) &&
+        request.resource.data.keys().hasAll(['role','email','requestedAt']) &&
+        request.resource.data.role == 'pending' &&
+        boundedString(request.resource.data.email,254) && request.resource.data.email.size() > 0 &&
+        request.resource.data.email == request.auth.token.email &&
+        request.resource.data.requestedAt == request.time;
+      // Only an existing owner can decide a documented request. Never grant owner,
+      // change an owner's role, alter identity data or silently create employees.
+      allow update: if role('owner') && request.auth.uid != uid &&
+        resource.data.keys().hasAll(['role','email','requestedAt']) &&
+        resource.data.requestedAt is timestamp &&
+        boundedString(resource.data.email,254) && resource.data.email.size() > 0 &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role','decidedAt','decidedBy']) &&
+        request.resource.data.decidedAt == request.time && request.resource.data.decidedBy == request.auth.uid &&
+        ((resource.data.role in ['pending','rejected','revoked'] && request.resource.data.role == 'employee') ||
+         (resource.data.role == 'pending' && request.resource.data.role == 'rejected') ||
+         (resource.data.role == 'employee' && request.resource.data.role == 'revoked'));
+      allow delete: if false;
     }
     match /vehicles/{id} {
       allow get: if staff() || resource.data.status == 'available';
