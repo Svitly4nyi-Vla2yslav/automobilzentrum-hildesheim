@@ -21,7 +21,8 @@ export async function api<T>(url:string, init?:RequestInit):Promise<T>{
           'auth/wrong-password':'E-Mail-Adresse oder Passwort ist ungültig.',
           'auth/user-not-found':'E-Mail-Adresse oder Passwort ist ungültig.',
           'auth/invalid-email':'Bitte geben Sie eine gültige E-Mail-Adresse ein.',
-          'auth/too-many-requests':'Zu viele Anmeldeversuche. Bitte versuchen Sie es später erneut.',
+          'auth/too-many-requests':'Zu viele Anfragen. Bitte versuchen Sie es später erneut.',
+          'auth/quota-exceeded':'Das E-Mail-Limit ist erreicht. Bitte versuchen Sie es später erneut.',
           'auth/network-request-failed':'Firebase ist nicht erreichbar. Bitte prüfen Sie die Internetverbindung.',
           'auth/invalid-api-key':'Firebase-Konfiguration ungültig. Bitte wenden Sie sich an die Verwaltung.',
           'auth/api-key-not-valid':'Firebase-Konfiguration ungültig. Bitte wenden Sie sich an die Verwaltung.',
@@ -29,7 +30,7 @@ export async function api<T>(url:string, init?:RequestInit):Promise<T>{
           'auth/unauthorized-domain':'Diese Website ist für Firebase nicht freigegeben. Bitte wenden Sie sich an die Verwaltung.',
           'auth/operation-not-allowed':'Diese Anmeldemethode ist nicht aktiviert. Bitte wenden Sie sich an die Verwaltung.',
         };
-        throw Error(message[code]||'Anmeldung fehlgeschlagen. Bitte prüfen Sie Ihre Angaben und Freigabe.');
+        throw Error(message[code]||(url==='/password-reset'?'Der Link konnte nicht gesendet werden. Bitte versuchen Sie es später erneut.':'Anmeldung fehlgeschlagen. Bitte prüfen Sie Ihre Angaben und Freigabe.'));
       }
       if(code==='permission-denied'||code==='storage/unauthorized')throw Error('Zugriff verweigert. Bitte prüfen Sie die Firebase-Freigaben.');
       throw e;

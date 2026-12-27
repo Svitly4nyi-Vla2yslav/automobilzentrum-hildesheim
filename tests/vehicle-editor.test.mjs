@@ -1,5 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {germanMonths,splitRegistration,joinRegistration,registrationYears} from '../src/registrationDate.ts';
+import {requestPasswordReset} from '../src/passwordReset.ts';
 import {vehicleSaveIssue, toggleEquipment, editorPrimaryAction} from '../src/vehicleEditorLogic.ts';
 const draft={make:'Audi',model:'A4 Avant',year:2021,mileage:65000,power:150,fuel:'Diesel',transmission:'Automatik',body:'Kombi',price:19900,status:'draft',equipment:'ABS\nESP / ESC',demo:false};
 test('draft publication does not require confirmation or equipment',()=>{
@@ -24,4 +26,25 @@ test('publishing a preview stays a preview; sold and reserved remain explicit',(
   assert.equal(editorPrimaryAction({...draft,status:'sold'},draft,false).status,'sold');
   assert.equal(editorPrimaryAction({...draft,status:'reserved'},draft,false).status,'reserved');
   assert.equal(editorPrimaryAction({...draft,status:'available'},{...draft,status:'available'},false).label,'Änderungen speichern');
+});
+
+test('German first registration preserves YYYY-MM without browser locale',()=>{
+ assert.equal(germanMonths.length,12);
+ assert.equal(germanMonths[2],'März');assert.equal(germanMonths[11],'Dezember');
+ assert.deepEqual(splitRegistration('2026-12'),{year:'2026',month:'12'});
+ assert.equal(joinRegistration({year:'2026',month:'03'}),'2026-03');
+ assert.equal(joinRegistration({year:'2026',month:''}),'');
+ assert.equal(joinRegistration({year:'2026',month:'13'}),'');
+ assert.deepEqual(splitRegistration(''),{year:'',month:''});
+ assert.equal(registrationYears(2026,'2030')[0],2030);
+ assert.equal(registrationYears(2026,'').at(-1),1900);
+});
+
+test('password reset validates email, masks missing accounts and reports actual errors',async()=>{
+ let target='';
+ assert.deepEqual(await requestPasswordReset(' staff@example.invalid ',async email=>{target=email}),{ok:true});
+ assert.equal(target,'staff@example.invalid');
+ assert.deepEqual(await requestPasswordReset('missing@example.invalid',async()=>{throw {code:'auth/user-not-found'}}),{ok:true});
+ await assert.rejects(requestPasswordReset('not-an-email',async()=>{assert.fail('invalid email was sent')}),/gültige E-Mail-Adresse/);
+ await assert.rejects(requestPasswordReset('staff@example.invalid',async()=>{throw Object.assign(new Error('network'),{code:'auth/network-request-failed'})}),/network/);
 });

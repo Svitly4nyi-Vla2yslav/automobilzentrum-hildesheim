@@ -1,10 +1,11 @@
 import {initializeApp,getApps} from 'firebase/app';
-import {getAuth,signInWithEmailAndPassword,signInAnonymously,signOut,browserSessionPersistence,setPersistence,connectAuthEmulator} from 'firebase/auth';
+import {getAuth,signInWithEmailAndPassword,sendPasswordResetEmail,signInAnonymously,signOut,browserSessionPersistence,setPersistence,connectAuthEmulator} from 'firebase/auth';
 import {getFirestore,collection,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,query,where,limit,startAfter,serverTimestamp,connectFirestoreEmulator,type QueryDocumentSnapshot,type QueryConstraint} from 'firebase/firestore';
 import {getStorage,ref,uploadBytes,deleteObject,getDownloadURL,getBlob,connectStorageEmulator} from 'firebase/storage';
 import {initializeAppCheck,ReCaptchaEnterpriseProvider} from 'firebase/app-check';
 import {z} from 'zod';
 import {firebaseConfig} from './firebaseConfig';
+import {requestPasswordReset} from './passwordReset';
 import {demoVehicles} from './demoVehicles';
 import {assertImageBytes,validatePhotos} from './imageFiles';
 import type {Vehicle,Inquiry} from './types';
@@ -12,6 +13,7 @@ import type {Vehicle,Inquiry} from './types';
 const main=getApps().find(a=>a.name==='amz')||initializeApp(firebaseConfig,'amz');
 const guest=getApps().find(a=>a.name==='amz-inquiry')||initializeApp(firebaseConfig,'amz-inquiry');
 const auth=getAuth(main),guestAuth=getAuth(guest);
+auth.languageCode='de';guestAuth.languageCode='de';
 const db=getFirestore(main),guestDb=getFirestore(guest);
 const storage=getStorage(main),guestStorage=getStorage(guest);
 if(import.meta.env.DEV&&import.meta.env.VITE_FIREBASE_EMULATORS==='true'){
@@ -106,6 +108,10 @@ export async function firebaseApi(url:string,init?:RequestInit):Promise<unknown>
   await ready;const {username,password}=jsonBody(init);
   await signInWithEmailAndPassword(auth,String(username).trim(),String(password));
   try{return await staff()}catch(e){await signOut(auth).catch(()=>{});throw e}
+ }
+ if(url==='/password-reset'&&method==='POST'){
+  auth.languageCode='de';
+  return requestPasswordReset(jsonBody(init).email,email=>sendPasswordResetEmail(auth,email));
  }
  if(url==='/logout'){await signOut(auth);return {ok:true}}
  if(url==='/admin/seed'&&method==='POST'){
