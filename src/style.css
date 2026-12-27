@@ -156,7 +156,7 @@ header .menu-toggle:hover{background:#b9dfff12}
 .menu{background:#0b141f;max-width:none}
 .menu-links a{font-weight:650}
 .home-hero{position:relative}
-.hero-watermark{position:absolute;right:-11%;bottom:-34%;width:min(72vw,1120px);z-index:0;pointer-events:none;opacity:.13;transform:rotate(-5deg)}
+.hero-watermark{position:absolute;right:-11%;top:clamp(94px,12svh,136px);width:min(72vw,1120px);z-index:0;pointer-events:none;opacity:.13;transform:rotate(-5deg)}
 .hero-watermark img{width:100%;height:auto;filter:grayscale(1) brightness(1.7)}
 .hero-copy,.hero-bottom{z-index:1;position:relative}
 .hero-bottom{position:absolute}
@@ -282,7 +282,7 @@ header .menu-toggle:hover{background:#b9dfff12}
   .brand.wordmark strong{font-size:.86rem}
   .brand.wordmark small{font-size:.57rem}
   .home-hero{padding-top:105px}
-  .hero-watermark{width:105vw;right:-37%;bottom:4%;opacity:.14}
+  .hero-watermark{width:105vw;right:-37%;top:clamp(88px,18svh,150px);opacity:.14}
   .intro{--lamp-scale:2.55}
   .purchase-layout,.contact-grid{grid-template-columns:1fr}
   .purchase-services,.reviews{padding-top:66px;padding-bottom:66px}
@@ -378,6 +378,17 @@ header .menu-toggle{border-radius:50%}
 .parking-car{clip-path:polygon(24% 12%,100% 12%,100% 47.2%,84% 47.2%,80% 43.5%,76% 42.2%,24% 40%);animation:parking-car 3.4s cubic-bezier(.15,.83,.2,1) both}
 .parking-line{clip-path:polygon(17% 66%,100% 66%,100% 79%,17% 79%,17% 73%,22% 72%);animation:parking-line 3.4s cubic-bezier(.18,.8,.2,1) both}
 .parking-complete{mix-blend-mode:screen;animation:parking-complete 3.4s linear both}
+/* Finale: enhance the original yellow contours, plus two localized blooms.
+   One pulse at the docked-logo beat, before the curtain reveals the website. */
+.parking-flash{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;animation:parking-flash 3.4s linear both}
+.parking-flash-core{position:absolute;inset:0;background:url('/media/logo.webp') center/100% 100% no-repeat;mix-blend-mode:screen;filter:brightness(2.45) saturate(1.45)}
+.parking-flash-headlight{clip-path:polygon(80% 36%,84% 36%,99% 42.8%,97% 46.5%,83.5% 46.5%,80% 40%)}
+.parking-flash-underline{clip-path:polygon(17% 72.8%,35% 68.7%,49% 67.7%,72% 67.5%,96% 69.5%,96% 71%,49% 72.4%,17% 74.4%)}
+.parking-flash::before,.parking-flash::after{content:"";position:absolute;mix-blend-mode:screen;pointer-events:none}
+.parking-flash::before{left:76%;top:32%;width:29%;height:18%;transform:rotate(9deg);background:radial-gradient(ellipse at 54% 46%,#fff5b9 0%,#ffe03bc9 9%,#ffb00075 28%,#ff980026 48%,transparent 73%),radial-gradient(ellipse at 53% 50%,#ffd237c9 0%,#ffb00048 40%,transparent 73%)}
+.parking-flash::after{left:14%;top:62%;width:83%;height:17%;background:radial-gradient(ellipse at 32% 50%,#fffbd0 0%,#ffe259d9 8%,#ffb00058 25%,transparent 55%),radial-gradient(ellipse at 50% 50%,#ffe251b8 0%,#ffb8006b 28%,#ff980025 48%,transparent 71%)}
+@keyframes parking-flash{0%,68%{opacity:0}74%,76%{opacity:1}81%{opacity:.42}87%,100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.parking-flash{display:none}}
 @keyframes parking-fixed{0%{opacity:0;filter:blur(8px)}13%,68%{opacity:1;filter:blur(0)}74%,100%{opacity:0}}
 @keyframes parking-car{0%,10%{transform:translateX(65%) translateY(-4%);opacity:0;filter:blur(4px)}22%{opacity:1}55%{transform:translateX(-1%);filter:blur(0)}64%,70%{transform:translateX(0);opacity:1}74%,100%{opacity:0;transform:translateX(0)}}
 @keyframes parking-line{0%,16%{opacity:0;transform:translateX(-58%)}31%{opacity:1}58%{transform:translateX(.5%)}64%,70%{transform:translateX(0);opacity:1}74%,100%{opacity:0;transform:translateX(0)}}

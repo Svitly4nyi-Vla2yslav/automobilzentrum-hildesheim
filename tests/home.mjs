@@ -16,6 +16,13 @@ try {
   await page.getByRole('heading',{name:'Ihr nächster Wagen. Ihr gutes Gefühl.'}).waitFor();
   await page.evaluate(()=>document.fonts.ready);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),viewport.width);
+  const mark=await page.locator('.hero-watermark').evaluate(el=>{
+    const style=getComputedStyle(el);
+    return {top:parseFloat(style.top),opacity:Number(style.opacity),pointerEvents:style.pointerEvents};
+  });
+  assert.ok(mark.top>=80&&mark.top<=150,JSON.stringify(mark));
+  assert.ok(mark.opacity>0&&mark.opacity<.2,JSON.stringify(mark));
+  assert.equal(mark.pointerEvents,'none');
   assert.equal(await page.locator('.brand-group').first().locator('.brand-item').count(),18);
   // The actual logo artwork (y=166..630 on the 819px source canvas) fits
   // inside the header with safe space and uses alpha rather than a black matte.

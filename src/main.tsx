@@ -95,6 +95,10 @@ function Intro() {
         <img className="parking-car" src="/media/parking/car.webp" alt="" fetchPriority="high"/>
         <img className="parking-line" src="/media/parking/underline.webp" alt="" fetchPriority="high"/>
         <img className="parking-complete" src="/media/logo.webp" alt="" fetchPriority="high"/>
+        <div className="parking-flash" aria-hidden="true">
+          <span className="parking-flash-core parking-flash-headlight"/>
+          <span className="parking-flash-core parking-flash-underline"/>
+        </div>
       </div>
     </div>
   );
