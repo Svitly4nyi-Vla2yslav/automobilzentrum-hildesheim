@@ -13,7 +13,24 @@ export async function api<T>(url:string, init?:RequestInit):Promise<T>{
     const {firebaseApi}=await import('./firebaseApi');
     try{return await firebaseApi(url,init) as T}catch(e){
       const code=(e as {code?:string})?.code;
-      if(code?.startsWith('auth/'))throw Error('Anmeldung fehlgeschlagen. Bitte prüfen Sie Ihre Angaben und Freigabe.');
+      if(code?.startsWith('auth/')){
+        // Do not distinguish nonexistent accounts from incorrect credentials.
+        const message:Record<string,string>={
+          'auth/invalid-credential':'E-Mail-Adresse oder Passwort ist ungültig.',
+          'auth/invalid-login-credentials':'E-Mail-Adresse oder Passwort ist ungültig.',
+          'auth/wrong-password':'E-Mail-Adresse oder Passwort ist ungültig.',
+          'auth/user-not-found':'E-Mail-Adresse oder Passwort ist ungültig.',
+          'auth/invalid-email':'Bitte geben Sie eine gültige E-Mail-Adresse ein.',
+          'auth/too-many-requests':'Zu viele Anmeldeversuche. Bitte versuchen Sie es später erneut.',
+          'auth/network-request-failed':'Firebase ist nicht erreichbar. Bitte prüfen Sie die Internetverbindung.',
+          'auth/invalid-api-key':'Firebase-Konfiguration ungültig. Bitte wenden Sie sich an die Verwaltung.',
+          'auth/api-key-not-valid':'Firebase-Konfiguration ungültig. Bitte wenden Sie sich an die Verwaltung.',
+          'auth/app-not-authorized':'Firebase-Anwendung nicht autorisiert. Bitte wenden Sie sich an die Verwaltung.',
+          'auth/unauthorized-domain':'Diese Website ist für Firebase nicht freigegeben. Bitte wenden Sie sich an die Verwaltung.',
+          'auth/operation-not-allowed':'Diese Anmeldemethode ist nicht aktiviert. Bitte wenden Sie sich an die Verwaltung.',
+        };
+        throw Error(message[code]||'Anmeldung fehlgeschlagen. Bitte prüfen Sie Ihre Angaben und Freigabe.');
+      }
       if(code==='permission-denied'||code==='storage/unauthorized')throw Error('Zugriff verweigert. Bitte prüfen Sie die Firebase-Freigaben.');
       throw e;
     }

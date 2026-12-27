@@ -14,7 +14,8 @@
     "test:browser": "node tests/smoke.mjs",
     "test:intro": "node tests/intro.mjs",
     "test:home": "node tests/home.mjs",
-    "test:reviews": "node tests/reviews.mjs"
+    "test:reviews": "node tests/reviews.mjs",
+    "check:secrets": "node scripts/check-repository-secrets.mjs"
   },
   "repository": {
     "type": "git",

@@ -2,7 +2,24 @@
 
 Eigenständiges Autohaus-Portal, React + TypeScript + Vite, Motion, Express/MongoDB. Entwicklungsstand: nicht zur produktiven Verarbeitung personenbezogener Daten freigegeben.
 
-## Start
+## Start – Firebase (Standard für die Netlify-Website)
+
+```bash
+npm ci
+cp .env.example .env.local
+# VITE_DATA_MODE=firebase und alle VITE_FIREBASE_*-Werte privat aus der Firebase Console eintragen.
+npm run dev
+```
+
+Die Vorlage enthält ausschließlich Variablennamen ohne Werte. `.env.local` und `.env` bleiben unversioniert. Auf Netlify werden die VITE-Werte über Project configuration → Environment variables (Production, Builds) gesetzt. VITE-Werte sind im Browser-Bundle sichtbar; keine Server-Secrets verwenden. Siehe [Firebase-Anleitung](docs/firebase-guide-uk.md).
+
+Einmalig den lokalen Schutz vor versehentlich eingecheckten Konfigurationswerten aktivieren:
+```bash
+git config core.hooksPath .githooks
+npm run check:secrets
+```
+
+## Alternative: Express/MongoDB
 
 Node 24+, MongoDB, npm:
 
@@ -10,14 +27,14 @@ Node 24+, MongoDB, npm:
 npm ci
 cp .env.example .env
 node server/password.js
-# ADMIN_USERNAME, ADMIN_PASSWORD_HASH, MONGODB_URI und SESSION_SECRET in .env setzen.
+# VITE_DATA_MODE=express, ADMIN_USERNAME, ADMIN_PASSWORD_HASH, MONGODB_URI, SESSION_SECRET und APP_ORIGIN in .env setzen.
 # Zufälliges SESSION_SECRET: node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 npm run server
 # zweites Terminal
 npm run dev
 ```
 
-Admin: /admin. Die erste Benutzeridentität wird über die Umgebungsvariablen angelegt, keine Standardpasswörter. Für Mitarbeiter sind weitere persönliche Konten vor Produktivbetrieb einzurichten. Passwort-Hash und Datenbank ausschließlich serverseitig. Die App speichert ausschließlich Daten in MongoDB und Medien auf dem Host. Kein Autaxo erforderlich.
+Admin: /admin. Die erste Benutzeridentität wird über die Umgebungsvariablen angelegt, keine Standardpasswörter. Für Mitarbeiter sind weitere persönliche Konten vor Produktivbetrieb einzurichten. Passwort-Hash und Datenbank ausschließlich serverseitig. Im Express-Modus speichert die App Daten in MongoDB und Medien auf dem Host. Kein Autaxo erforderlich.
 
 ```bash
 npm run build

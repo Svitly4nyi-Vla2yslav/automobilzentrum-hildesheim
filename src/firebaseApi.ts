@@ -104,7 +104,8 @@ export async function firebaseApi(url:string,init?:RequestInit):Promise<unknown>
  if(url==='/session')return staff();
  if(url==='/login'&&method==='POST'){
   await ready;const {username,password}=jsonBody(init);
-  await signInWithEmailAndPassword(auth,String(username).trim(),String(password));return staff();
+  await signInWithEmailAndPassword(auth,String(username).trim(),String(password));
+  try{return await staff()}catch(e){await signOut(auth).catch(()=>{});throw e}
  }
  if(url==='/logout'){await signOut(auth);return {ok:true}}
  if(url==='/admin/seed'&&method==='POST'){
