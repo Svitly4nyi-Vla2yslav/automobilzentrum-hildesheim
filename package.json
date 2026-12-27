@@ -10,7 +10,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "server": "node server/index.js",
-    "test": "node --test server/*.test.js",
+    "test": "node --test server/*.test.js tests/vehicle-editor.test.mjs",
     "test:browser": "node tests/smoke.mjs",
     "test:intro": "node tests/intro.mjs",
     "test:home": "node tests/home.mjs",

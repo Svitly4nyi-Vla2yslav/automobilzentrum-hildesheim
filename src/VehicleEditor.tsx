@@ -5,33 +5,38 @@ import {modelsByMake,trimOptions,equipmentGroups,suggestedEquipment,colors,emiss
 import PhotoUpload from './PhotoUpload';
 import {equipmentList} from './vehicleData';
 import {placeholderFor} from './demoVehicles';
+import {vehicleSaveIssue,toggleEquipment,editorPrimaryAction,type VehicleStatus} from './vehicleEditorLogic';
 
 export const blankVehicle:Partial<Vehicle>={make:'Audi',model:'',year:new Date().getFullYear(),mileage:0,fuel:'Benzin',transmission:'Automatik',price:0,power:0,color:'',body:'Limousine',description:'',demo:false,status:'draft',photos:[],photoPaths:[],financeMode:'finance',financeAnnual:0,financeMonths:60,financeDownPct:20,financeBalloonPct:0,leaseMonths:36,leaseKmYear:10000};
 const years=Array.from({length:126},(_,i)=>new Date().getFullYear()+1-i);
 export const statusLabels={draft:'Entwurf',available:'Verfügbar',reserved:'Reserviert',sold:'Verkauft'};
 const steps=['Fahrzeugdaten','Ausstattung','Fotos','Preis & Finanzierung'];
-type Props={initial:Partial<Vehicle>;onSave:(v:Partial<Vehicle>,files:File[])=>Promise<void>;onCancel:()=>void;busy:boolean;startStep?:number;demoMode:boolean};
-export default function VehicleEditor({initial,onSave,onCancel,busy,startStep=0,demoMode}:Props){
- const [v,setV]=useState({...blankVehicle,...initial}),[files,setFiles]=useState<File[]>([]),[step,setStep]=useState(startStep),[customModel,setCustomModel]=useState(false),[customTrim,setCustomTrim]=useState(false),[newEquip,setNewEquip]=useState(''),[descriptionChoice,setDescriptionChoice]=useState(''),[verified,setVerified]=useState(false),[error,setError]=useState('');
+type Props={initial:Partial<Vehicle>;onSave:(v:Partial<Vehicle>,files:File[])=>Promise<void>;onCancel:()=>void;busy:boolean;startStep?:number;demoMode:boolean;saveError?:string};
+export default function VehicleEditor({initial,onSave,onCancel,busy,startStep=0,demoMode,saveError=''}:Props){
+ const [v,setV]=useState({...blankVehicle,...initial}),[files,setFiles]=useState<File[]>([]),[step,setStep]=useState(startStep),[customModel,setCustomModel]=useState(false),[customTrim,setCustomTrim]=useState(false),[newEquip,setNewEquip]=useState(''),[descriptionChoice,setDescriptionChoice]=useState(''),[error,setError]=useState('');
  const selected=equipmentList(v as Vehicle);
  const suggestions=suggestedEquipment(v.make||'',v.model||'',v.year||0,v.trim||'');
  const put=(key:keyof Vehicle,value:unknown)=>setV(old=>({...old,[key]:value}));
- const toggle=(item:string)=>put('equipment',(selected.includes(item)?selected.filter(x=>x!==item):[...selected,item]).join('\n'));
+ const toggle=(item:string)=>put('equipment',toggleEquipment(selected,item));
+ const customSelected=selected.filter(item=>!Object.values(equipmentGroups).some(items=>items.includes(item)));
+ const primary=editorPrimaryAction(v,initial,demoMode);
  const number=(k:keyof Vehicle,l:string,min=0,max=2000000,required=false,list?:string)=><label>{l}<input type="number" min={min} max={max} step={k==='price'||k==='financeAnnual'||k==='leaseMonthly'||k==='leaseDown'?'.01':'1'} required={required} value={v[k]==null?'':String(v[k])} list={list} onChange={e=>put(k,e.target.value===''?undefined:+e.target.value)}/></label>;
  const select=(k:keyof Vehicle,l:string,opts:readonly string[],required=false)=><label>{l}<select value={String(v[k]||'')} required={required} onChange={e=>put(k,e.target.value)}><option value="">Bitte auswählen</option>{Array.from(new Set([...opts,...(v[k]?[String(v[k])]:[])])).map(x=><option key={x}>{x}</option>)}</select></label>;
  const modelOptions=Array.from(new Set([...(modelsByMake[v.make||'']||[]),...(v.model?[v.model]:[])]));
  const trim=Array.from(new Set([...trimOptions(v.make||''),...(v.trim?[v.trim]:[])]));
  const templates=['Gepflegtes Fahrzeug. Besichtigung und Probefahrt nach Terminvereinbarung.','Fahrzeug aus unserem Bestand. Gerne beantworten wir Fragen zur Historie und Ausstattung.','Ihr bisheriges Fahrzeug kann nach individueller Bewertung in Zahlung genommen werden.'];
- function next(e:FormEvent<HTMLFormElement>){e.preventDefault();setError('');if(step<3)setStep(step+1);else void save()}
- async function save(){
-  if(!v.make?.trim()||!v.model?.trim()||v.year==null||v.mileage==null||v.price==null||v.power==null||!v.fuel||!v.transmission||!v.body){setError('Bitte vervollständigen Sie die Pflichtangaben.');setStep(0);return}
-  if(v.status==='available'&&!demoMode&&selected.length&&!verified){setError('Bitte prüfen und bestätigen Sie die Ausstattung vor Veröffentlichung.');setStep(1);return}
-  if((v.financeDownPct||0)+(v.financeBalloonPct||0)>100){setError('Anzahlung und Schlussrate dürfen zusammen nicht mehr als 100 % betragen.');return}
-  await onSave(v,files);
+ function next(e:FormEvent<HTMLFormElement>){e.preventDefault();setError('');if(step<3)setStep(step+1);else void save(primary.status)}
+ async function save(status:VehicleStatus){
+  if(busy)return;
+  setError('');
+  const candidate={...v,status};
+  const issue=vehicleSaveIssue(candidate);
+  if(issue){setError(issue.message);setStep(issue.step);return}
+  await onSave(candidate,files);
  }
  return <form className="admin-editor vehicle-editor" onSubmit={next}>
   <div className="editor-heading"><div><h2>{initial._id?'Fahrzeug bearbeiten':'Fahrzeug anlegen'}</h2><p>{v.make} {v.model||'– Modell auswählen'} · {statusLabels[v.status||'draft']}</p></div><button type="button" className="admin-action" onClick={onCancel}><X size={18}/> Schließen</button></div>
-  <div className="editor-steps">{steps.map((s,i)=>{const Icon=[Car,ClipboardText,Camera,Coins][i];return <button key={s} type="button" className={step===i?'current':''} aria-current={step===i?'step':undefined} onClick={()=>setStep(i)}><Icon size={20}/><span>{i+1}. {s}</span></button>})}</div>
+  <div className="editor-steps">{steps.map((s,i)=>{const Icon=[Car,ClipboardText,Camera,Coins][i];return <button key={s} type="button" className={step===i?'current':''} aria-current={step===i?'step':undefined} onClick={()=>{setStep(i);setError('')}}><Icon size={20}/><span>{i+1}. {s}</span></button>})}</div>
   {error&&<p role="alert" className="error">{error}</p>}
   {step===0&&<div className="editor-section"><h3>Fahrzeug identifizieren</h3><div className="editor-fields">
    <label>Marke *<select value={v.make||''} required onChange={e=>{setV(old=>({...old,make:e.target.value,model:'',trim:''}));setCustomModel(false);setCustomTrim(false)}}>{Array.from(new Set([...makes,v.make||''])).filter(Boolean).map(x=><option key={x}>{x}</option>)}</select></label>
@@ -45,13 +50,12 @@ export default function VehicleEditor({initial,onSave,onCancel,busy,startStep=0,
    {([['doors','Türen',1,10],['seats','Sitzplätze',1,30],['owners','Vorbesitzer',0,100]] as const).map(([k,l,min,max])=><label key={k}>{l}<select value={v[k]??''} onChange={e=>put(k,e.target.value===''?undefined:+e.target.value)}><option value="">Nicht angegeben</option>{Array.from(new Set([...Array.from({length:Math.min(max-min+1,12)},(_,i)=>min+i),...(v[k]!=null?[v[k]]:[])])).map(n=><option key={n} value={n}>{n}</option>)}</select></label>)}
    <label>Fahrzeugnummer<input value={v.stockNumber||''} maxLength={80} onChange={e=>put('stockNumber',e.target.value)}/></label>
   </div></div>}
-  {step===1&&<div className="editor-section"><h3>Ausstattung</h3><p className="admin-helper">Vorschläge aus dem lokalen Merkmalkatalog, passend zu Marke, Modell, Baujahr und Ausstattungslinie. Keine verifizierte Herstellerdatenbank: bitte jedes Merkmal am Fahrzeug prüfen.</p>
-   <div className="suggestion-panel"><div><strong>{v.make} {v.model} {v.trim||''}</strong><p>{suggestions.length? suggestions.length+' mögliche Merkmale':'Bitte Modell und Ausstattungslinie auswählen.'}</p></div><button type="button" className="admin-action" disabled={!suggestions.length} onClick={()=>{put('equipment',Array.from(new Set([...selected,...suggestions])).join('\n'));setVerified(false)}}>Vorschläge übernehmen <Plus size={16}/></button></div>
+  {step===1&&<div className="editor-section"><h3>Ausstattung</h3><p className="admin-helper">Optionale Ausstattung: Tippen Sie auf ein Merkmal, um es auszuwählen oder abzuwählen. Bitte nur tatsächlich vorhandene Merkmale angeben. Die Vorschläge sind keine verifizierten Herstellerdaten; eine zusätzliche Bestätigung ist nicht erforderlich.</p>
+   <div className="suggestion-panel"><div><strong>{v.make} {v.model} {v.trim||''}</strong><p>{suggestions.length? suggestions.length+' mögliche Merkmale':'Bitte Modell auswählen. Die Ausstattungslinie ist optional.'}</p></div><button type="button" className="admin-action" disabled={!suggestions.length} onClick={()=>{put('equipment',Array.from(new Set([...selected,...suggestions])).join('\n'))}}>Vorschläge übernehmen <Plus size={16}/></button></div>
    <p className="equipment-count">{selected.length} Merkmale ausgewählt</p>
-   {Object.entries(equipmentGroups).map(([group,items])=><details className="equipment-group" key={group} open={group==='Sicherheit & Assistenz'}><summary>{group} <span>{items.filter(i=>selected.includes(i)).length}/{items.length}</span></summary><div className="equipment-checkboxes">{items.map(item=><label key={item}><input type="checkbox" checked={selected.includes(item)} onChange={()=>{toggle(item);setVerified(false)}}/><span>{item}{suggestions.includes(item)&&!selected.includes(item)&&<small> · Vorschlag</small>}</span></label>)}</div></details>)}
-   <div className="custom-equipment"><input aria-label="Eigenes Ausstattungsmerkmal" placeholder="Eigenes Merkmal hinzufügen" value={newEquip} onChange={e=>setNewEquip(e.target.value)} maxLength={120}/><button type="button" className="admin-action" onClick={()=>{if(newEquip.trim()&&!selected.includes(newEquip.trim())){put('equipment',[...selected,newEquip.trim()].join('\n'));setNewEquip('');setVerified(false)}}}><Plus size={18}/> Hinzufügen</button></div>
-   <div className="selected-equipment">{selected.map(item=><button type="button" key={item} onClick={()=>{toggle(item);setVerified(false)}}>{item}<X size={13}/></button>)}</div>
-   <label className="editor-confirm"><input type="checkbox" checked={verified} onChange={e=>setVerified(e.target.checked)}/> Ausstattung am konkreten Fahrzeug geprüft.</label>
+   {Object.entries(equipmentGroups).map(([group,items])=><details className="equipment-group" key={group} open={group==='Sicherheit & Assistenz'}><summary>{group} <span>{items.filter(i=>selected.includes(i)).length}/{items.length}</span></summary><div className="equipment-options">{items.map(item=><button type="button" className="equipment-option" key={item} aria-pressed={selected.includes(item)} aria-label={item} onClick={()=>toggle(item)}><span>{item}</span>{suggestions.includes(item)&&!selected.includes(item)&&<small>Vorschlag</small>}</button>)}</div></details>)}
+   <div className="custom-equipment"><input aria-label="Eigenes Ausstattungsmerkmal" placeholder="Eigenes Merkmal hinzufügen" value={newEquip} onChange={e=>setNewEquip(e.target.value)} maxLength={120}/><button type="button" className="admin-action" onClick={()=>{if(newEquip.trim()&&!selected.includes(newEquip.trim())){put('equipment',[...selected,newEquip.trim()].join('\n'));setNewEquip('')}}}><Plus size={18}/> Hinzufügen</button></div>
+   {customSelected.length>0&&<div className="selected-equipment" aria-label="Eigene Merkmale">{customSelected.map(item=><button type="button" key={item} aria-label={item+" entfernen"} onClick={()=>toggle(item)}>{item}<X size={13}/></button>)}</div>}
    <h3>Beschreibung</h3><label>Textbausteine<select value={descriptionChoice} onChange={e=>{setDescriptionChoice('');if(e.target.value)put('description',[(v.description||'').trim(),e.target.value].filter(Boolean).join('\n\n'))}}><option value="">Textbaustein hinzufügen …</option>{templates.map(t=><option key={t} value={t}>{t}</option>)}</select></label>
    <label>Individuelle Fahrzeugbeschreibung<textarea rows={8} maxLength={10000} placeholder="Zustand, Wartung, Besonderheiten, bekannte Schäden …" value={v.description||''} onChange={e=>put('description',e.target.value)}/></label>
   </div>}
@@ -60,8 +64,12 @@ export default function VehicleEditor({initial,onSave,onCancel,busy,startStep=0,
    {(v.financeMode==='finance'||v.financeMode==='both'||!v.financeMode)&&<><h3>Voreinstellungen Finanzierungsrechner</h3><div className="editor-fields">{number('financeAnnual','Sollzins-Annahme (% p. a.)',0,30)}{number('financeMonths','Laufzeit (Monate)',12,120)}{number('financeDownPct','Anzahlung (%)',0,90)}{number('financeBalloonPct','Schlussrate (%)',0,50)}</div></>}
    {(v.financeMode==='leasing'||v.financeMode==='both')&&<><h3>Leasing-Orientierungswerte</h3><div className="editor-fields">{number('leaseMonthly','Monatsrate (€)',0,1000000)}{number('leaseDown','Sonderzahlung (€)',0,10000000)}{number('leaseMonths','Laufzeit (Monate)',12,120)}{number('leaseKmYear','Kilometer pro Jahr',0,200000)}</div></>}
    <label>Hinweise zu Finanzierung / Leasing<textarea rows={3} maxLength={1000} value={v.financeNote||''} onChange={e=>put('financeNote',e.target.value)}/></label><p className="admin-helper">Nur individuelle, bestätigte Konditionen eingeben. Die Website kennzeichnet Berechnungen als unverbindliche Orientierung.</p>
-   {!demoMode&&<label className="editor-confirm"><input type="checkbox" checked={!!v.demo} onChange={e=>put('demo',e.target.checked)}/> Nur Katalogvorschau, kein tatsächliches Angebot</label>}
+   {!demoMode&&<label>Art des Eintrags<select value={v.demo?'preview':'real'} onChange={e=>put('demo',e.target.value==='preview')}><option value="real">Tatsächliches Verkaufsangebot</option><option value="preview">Nur Katalogvorschau – kein Verkaufsangebot</option></select></label>}
   </div>}
-  <div className="editor-footer"><button type="button" className="admin-action" onClick={()=>step>0?setStep(step-1):onCancel()}><ArrowLeft size={17}/> {step>0?'Zurück':'Abbrechen'}</button><button type="button" className="admin-action" disabled={busy} onClick={()=>{setV(o=>({...o,status:'draft'}));void onSave({...v,status:'draft'},files)}}>Entwurf speichern</button><button type="submit" className="button gold-button" disabled={busy}>{busy?'Speichern …':step===3?'Fahrzeug speichern':'Weiter'} {step===3?<Check size={18}/>:<ArrowRight size={18}/>}</button></div>
+  <div className="editor-footer">
+    {saveError&&<p role="alert" className="editor-save-error">{saveError}</p>}
+    <div className="editor-footer-nav"><button type="button" className="admin-action" disabled={busy} onClick={()=>step>0?setStep(step-1):onCancel()}><ArrowLeft size={17}/> {step>0?'Zurück':'Abbrechen'}</button>{step<3&&<button type="submit" className="admin-action" disabled={busy}>Weiter <ArrowRight size={17}/></button>}</div>
+    <div className="editor-footer-actions">{(v.status==='draft'||initial.status==='draft'||!initial._id)&&<button type="button" className="admin-action" disabled={busy} onClick={()=>void save('draft')}>Entwurf speichern</button>}<button type="button" className="button gold-button" disabled={busy} onClick={()=>void save(primary.status)}>{busy?'Speichern …':primary.label} <Check size={18}/></button></div>
+  </div>
  </form>;
 }

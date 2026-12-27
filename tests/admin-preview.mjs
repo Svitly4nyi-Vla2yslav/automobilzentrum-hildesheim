@@ -16,11 +16,11 @@ try{
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),viewport.width);
   await p.getByRole('button',{name:'Fahrzeug anlegen',exact:true}).click();
   await p.getByLabel('Marke *').selectOption('Volkswagen');await p.getByLabel('Modell *').selectOption('Golf');await p.getByLabel('Baujahr *').selectOption('2022');await p.getByLabel('Ausstattungslinie').selectOption('Style');await p.getByLabel('Kilometerstand *').fill('65000');await p.getByLabel('Leistung (PS) *').fill('150');await p.getByRole('button',{name:'Weiter',exact:true}).click();
-  await p.getByRole('button',{name:'Vorschläge übernehmen'}).click();await p.locator('.selected-equipment button').first().waitFor();await p.getByLabel('Ausstattung am konkreten Fahrzeug geprüft.').check();
+  const abs=p.getByRole('button',{name:'ABS',exact:true});assert.equal(await abs.getAttribute('aria-pressed'),'false');await abs.click();assert.equal(await abs.getAttribute('aria-pressed'),'true');await abs.click();assert.equal(await abs.getAttribute('aria-pressed'),'false');await p.getByRole('button',{name:'Vorschläge übernehmen'}).click();assert.equal(await abs.getAttribute('aria-pressed'),'true');assert.equal(await p.locator('.equipment-options input[type=checkbox]').count(),0);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),viewport.width);
   await p.getByLabel('Individuelle Fahrzeugbeschreibung').fill('Browser-Test. Vollständige Beschreibung und Fahrzeughistorie.');
   await p.getByRole('button',{name:'Weiter',exact:true}).click();await p.locator('input[type=file]').setInputFiles(['public/media/vehicle-placeholder-sedan.webp','public/media/vehicle-placeholder-suv.webp','public/media/vehicle-placeholder-compact.webp']);
   await p.getByText('3 / 8 Fotos').waitFor();
-  await p.getByRole('button',{name:'Weiter',exact:true}).click();await p.getByLabel('Verkaufspreis (€) *').fill('19900');await p.getByLabel('Finanzierungsoption').selectOption('both');await p.getByLabel('Sollzins-Annahme (% p. a.)').fill('4.5');await p.getByLabel('Monatsrate (€)').fill('299');await p.getByLabel('Verkaufsstatus').selectOption('available');await p.getByRole('button',{name:'Fahrzeug speichern'}).click();
+  await p.getByRole('button',{name:'Weiter',exact:true}).click();await p.getByLabel('Verkaufspreis (€) *').fill('19900');await p.getByLabel('Finanzierungsoption').selectOption('both');await p.getByLabel('Sollzins-Annahme (% p. a.)').fill('4.5');await p.getByLabel('Monatsrate (€)').fill('299');await p.getByLabel('Verkaufsstatus').selectOption('available');await p.getByRole('button',{name:'Fahrzeug veröffentlichen'}).click();
   await p.getByText('In dieser Demo gespeichert. Keine Veröffentlichung.').waitFor();
   assert.equal(requests.filter(s=>s.includes('/api/admin')||s.includes('/api/login')).length,0);
   await p.getByRole('button',{name:'Finanzierung',exact:true}).click();assert.match(await p.locator('.crm-table').innerText(),/4.5 %/);
@@ -30,4 +30,31 @@ try{
   await p.reload();await p.getByRole('heading',{name:'Mitarbeiterbereich'}).waitFor();assert.deepEqual(errors,[]);
   console.log('Passed isolated admin login, directory, equipment, photo upload, finance, PDF, leads:',viewport.width);await p.close();
  }
+ // Authenticated, mocked backend: this exercises the real (not demo) editor branch.
+ const p=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});
+ const draft={_id:'draft-a4',make:'Audi',model:'A4 Avant',year:2021,mileage:65000,fuel:'Diesel',transmission:'Automatik',price:19900,power:150,color:'Schwarz',body:'Kombi',description:'Test vehicle',equipment:'ABS\nESP / ESC',status:'draft',demo:false,photos:[],photoPaths:[]};
+ let saved=null;
+ await p.route('**/api/**',async route=>{
+  const req=route.request(),path=new URL(req.url()).pathname;
+  if(path==='/api/session')return route.fulfill({json:{username:'test-owner',role:'owner'}});
+  if(path==='/api/admin/vehicles'&&req.method()==='GET')return route.fulfill({json:[saved?{...draft,status:'available'}:draft]});
+  if(path==='/api/admin/inquiries')return route.fulfill({json:[]});
+  if(path==='/api/admin/vehicles/draft-a4'&&req.method()==='PATCH'){saved=req.postData();return route.fulfill({json:{...draft,status:'available'}})}
+  return route.fulfill({status:404,json:{error:'Not found'}});
+ });
+ await p.goto(base+'/admin');await p.getByRole('heading',{name:'Übersicht'}).waitFor();
+ await p.getByRole('button',{name:'Fahrzeuge',exact:true}).click();
+ await p.getByRole('button',{name:'Bearbeiten Audi A4 Avant'}).click();
+ await p.getByRole('button',{name:'2. Ausstattung'}).click();
+ assert.equal(await p.getByRole('button',{name:'ABS',exact:true}).getAttribute('aria-pressed'),'true');
+ await p.getByRole('button',{name:'ABS',exact:true}).click(); // leave one selected feature, intentionally no confirmation
+ await p.getByRole('button',{name:'Fahrzeug veröffentlichen'}).click();
+ await p.getByText('Fahrzeug veröffentlicht. Jetzt im Fahrzeugbestand sichtbar.').waitFor();
+ assert.match(saved,/"status":"available"/);assert.match(saved,/"equipment":"ESP \/ ESC"/);
+ // Quick publication directly from an existing draft in the table.
+ saved=null;await p.getByRole('button',{name:'Aktualisieren'}).click();
+ await p.getByRole('button',{name:'Veröffentlichen Audi A4 Avant'}).click();
+ await p.getByText('Fahrzeug veröffentlicht. Jetzt im Fahrzeugbestand sichtbar.').waitFor();
+ assert.match(saved,/"status":"available"/);
+ await p.close();
 }finally{await browser.close();await server.close()}

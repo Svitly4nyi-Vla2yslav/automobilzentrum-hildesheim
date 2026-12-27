@@ -701,17 +701,30 @@ footer .studio-credit:hover{color:var(--gold)}
 .equipment-group{border:1px solid #dbe5ed;border-radius:11px;margin:9px 0;overflow:hidden}
 .equipment-group summary{padding:12px 14px;cursor:pointer;color:#20374c;font-weight:700;font-size:.88rem;background:#f2f6fa}
 .equipment-group summary span{float:right;color:#71879a;font-size:.78rem}
-.equipment-checkboxes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;padding:16px}
-.equipment-checkboxes label,.editor-section .editor-confirm{display:flex;align-items:flex-start;gap:8px;font-size:.83rem;color:#263e52;line-height:1.4}
-.equipment-checkboxes input,.editor-confirm input{accent-color:#d6a51a;flex:none;margin-top:3px}.equipment-checkboxes small{color:#92741e;font-weight:400;font-size:.72rem}
+.equipment-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:12px}
+.crm .equipment-option{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;width:100%;padding:10px 12px;border:1px solid #d5e0e9;border-radius:9px;background:#fff;color:#344d63;font:inherit;font-size:.84rem;font-weight:550;line-height:1.35;text-align:left;cursor:pointer;transition:background .16s,border-color .16s,color .16s}
+.equipment-option span{min-width:0;overflow-wrap:anywhere}
+.equipment-option small{font-size:.66rem;color:#80692b;font-weight:500;flex-shrink:0}
+.crm .equipment-option:hover{background:#fffaf0;border-color:#d6aa2b;color:#59420b}
+.crm .equipment-option[aria-pressed=true]{background:#ffdf75;border-color:#d4a523;color:#332708;font-weight:700}
+.crm .equipment-option[aria-pressed=true]:hover{background:#ffcf37;border-color:#bf940f}
+.crm .equipment-option:focus-visible{outline:2px solid #17588c;outline-offset:2px}
 .custom-equipment{display:flex;gap:10px;margin:17px 0}.custom-equipment input{flex:1;min-width:0}
 .selected-equipment{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:16px}
 .selected-equipment button{display:inline-flex;align-items:center;gap:7px;border:1px solid #cddbe7;background:#f0f5f9;border-radius:999px;color:#324d62;font-size:.74rem;padding:5px 8px;cursor:pointer}
-.editor-confirm{background:#fff9dd;border:1px solid #e4d28c;border-radius:8px;padding:11px;margin:16px 0}
-.editor-footer{margin-top:25px;display:flex;justify-content:flex-end;align-items:center;gap:9px;padding-top:20px;border-top:1px solid #dce5ed;flex-wrap:wrap}
+.editor-footer{position:sticky;bottom:0;z-index:2;margin-top:25px;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid #dce5ed;background:#fff;flex-wrap:wrap}
+.editor-footer-nav,.editor-footer-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.editor-footer-actions{margin-left:auto}
+.editor-save-error{flex-basis:100%;margin:0;color:#a33c23;font-size:.84rem;line-height:1.4;padding:8px 0}
+.crm .admin-action.publish-action{color:#5d4505;background:#fff3c9;border-color:#e6c45f}
+.crm .admin-action.publish-action:hover{background:#ffdf75;border-color:#d4a523}
+
 .editor-footer .button{min-height:42px;font-size:.87rem;padding:10px 18px}
 .crm .styled-uploader{color:#365772;border-color:#a6bacb;background:#f4f8fb}.crm .styled-uploader>span,.crm .styled-uploader>small{color:#57738c}
 .crm .styled-uploader>svg{color:#19699e}.crm .upload-choose{color:#775b08;background:#fff0b7;border-color:#dfb742}
 @media(max-width:1100px){.admin.crm{grid-template-columns:205px minmax(0,1fr)}.crm-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.editor-fields,.crm-media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.crm-dashboard-columns{grid-template-columns:1fr}}
-@media(max-width:760px){.admin.crm{display:block}.crm-sidebar{position:relative;height:auto;padding:12px 14px;gap:10px;overflow:visible}.crm-sidebar .brand.wordmark{width:170px;margin:0}.crm-workspace{display:none}.crm-sidebar nav{display:flex;overflow-x:auto;gap:4px;padding-bottom:4px}.crm-sidebar nav button{flex-shrink:0;font-size:.8rem;padding:8px 9px;gap:6px}.crm-side-bottom{display:flex;margin-top:0;justify-content:space-between}.crm-side-bottom :is(button,a){padding:6px 8px;font-size:.75rem}.crm-main{padding:18px 12px}.crm-heading{gap:7px}.crm-heading .button{font-size:.75rem;padding-inline:12px}.crm-heading h1{font-size:1.6rem}.crm-panel,.crm .vehicle-editor{padding:15px}.crm-inquiries,.crm-dashboard-columns{grid-template-columns:1fr}.editor-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.editor-steps button{font-size:.77rem}.editor-fields{gap:12px}.equipment-checkboxes{grid-template-columns:1fr}.suggestion-panel{align-items:flex-start;flex-direction:column}.crm-media-grid{grid-template-columns:1fr}.crm .metric{min-height:100px;padding:16px}.crm-heading p{font-size:.58rem}}
+@media(max-width:760px){.admin.crm{display:block}.crm-sidebar{position:relative;height:auto;padding:12px 14px;gap:10px;overflow:visible}.crm-sidebar .brand.wordmark{width:170px;margin:0}.crm-workspace{display:none}.crm-sidebar nav{display:flex;overflow-x:auto;gap:4px;padding-bottom:4px}.crm-sidebar nav button{flex-shrink:0;font-size:.8rem;padding:8px 9px;gap:6px}.crm-side-bottom{display:flex;margin-top:0;justify-content:space-between}.crm-side-bottom :is(button,a){padding:6px 8px;font-size:.75rem}.crm-main{padding:18px 12px}.crm-heading{gap:7px}.crm-heading .button{font-size:.75rem;padding-inline:12px}.crm-heading h1{font-size:1.6rem}.crm-panel,.crm .vehicle-editor{padding:15px}.crm-inquiries,.crm-dashboard-columns{grid-template-columns:1fr}.editor-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.editor-steps button{font-size:.77rem}.editor-fields{gap:12px}.equipment-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px}.crm .equipment-option{font-size:.78rem;padding:9px;min-height:44px;flex-wrap:wrap;gap:3px}.equipment-option small{font-size:.63rem}.editor-footer{position:static}.editor-footer-actions{margin-left:0;flex:1 1 100%;justify-content:flex-end}.suggestion-panel{align-items:flex-start;flex-direction:column}.crm-media-grid{grid-template-columns:1fr}.crm .metric{min-height:100px;padding:16px}.crm-heading p{font-size:.58rem}}
 @media(max-width:360px){.editor-fields,.crm-metrics{grid-template-columns:1fr}.crm-heading{flex-wrap:wrap}}
+
+@media (min-width:761px) and (max-width:1100px){.equipment-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:370px){.equipment-options{grid-template-columns:1fr}.editor-footer-actions{justify-content:stretch}.editor-footer-actions>*{flex:1}}

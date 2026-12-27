@@ -21,7 +21,7 @@ export const equipmentGroups:Record<string,string[]>={
 };
 const basic=['ABS','ESP / ESC','Airbags vorne','Elektrische Fensterheber','Reifendruckkontrolle'];
 export function suggestedEquipment(make:string,model:string,year:number,trim:string){
- if(!make||!model||!trim)return [];
+ if(!make||!model)return [];
  const s=[...basic];
  if(year>=2015)s.push('ISOFIX','Bluetooth','Multifunktionslenkrad','Klimaanlage');
  if(year>=2018)s.push('Digitalradio DAB','LED-Tagfahrlicht','Einparkhilfe hinten');
