@@ -16,6 +16,44 @@ try {
     await page.goto('http://127.0.0.1:5182/');
     await page.locator('.intro').waitFor();
     await page.locator('.parking-art img').evaluateAll(imgs => Promise.all(imgs.map(img => img.decode())));
+    // A black-backed composite must never be swapped in at the reveal.
+    const art = page.locator('.parking-art');
+    assert.equal(await art.locator('img').count(), 3);
+    assert.deepEqual(await art.locator('img').evaluateAll(imgs => imgs.map(img => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, 1, 1, 0, 0, 1, 1);
+      return ctx.getImageData(0, 0, 1, 1).data[3];
+    })), [0, 0, 0]);
+    assert.equal(await art.locator('.parking-text-repair').evaluate(el => getComputedStyle(el).maskMode), 'luminance');
+    // At docking the layers coincide; at exit they depart in distinct directions.
+    const motion = await art.evaluate(el => {
+      const layers = ['.parking-car', '.parking-line', '.parking-fixed'].map(selector => el.querySelector(selector));
+      return layers.map(layer => {
+        const animation = layer.getAnimations()[0], original = animation.currentTime;
+        animation.pause();
+        const sample = t => {
+          animation.currentTime = t;
+          const style = getComputedStyle(layer);
+          const matrix = new DOMMatrixReadOnly(style.transform);
+          return { x: matrix.m41, y: matrix.m42, opacity: Number(style.opacity) };
+        };
+        const dock = sample(2550), exit = sample(3050), end = sample(3380);
+        animation.currentTime = original;
+        animation.play();
+        return { dock, exit, end };
+      });
+    });
+    for (const layer of motion) {
+      assert.equal(layer.dock.opacity, 1);
+      assert.ok(Math.abs(layer.dock.x) < 1 && Math.abs(layer.dock.y) < 1);
+      assert.ok(layer.exit.opacity > 0 && layer.exit.opacity < 1);
+      assert.equal(layer.end.opacity, 0);
+    }
+    assert.ok(motion[0].exit.x > 0, 'Car exits to the right');
+    assert.ok(motion[1].exit.x < 0, 'Underline exits to the left');
+    assert.ok(motion[2].exit.y > 0, 'Wordmark exits downwards');
     // The local yellow pulse must peak only after the logo has docked,
     // before the reveal, and be extinguished by the time the intro ends.
     const flash = page.locator('.parking-flash');
@@ -124,3 +162,4 @@ try {
   await browser.close();
   await server.close();
 }
+

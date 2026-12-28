@@ -369,15 +369,16 @@ header .menu-toggle{border-radius:50%}
 .hero-bottom small{font-size:11px;color:#c4cbd3}
 .rating-stars{color:var(--gold)}
 /* All three supplied transparent layers share the identical 1920 x 819 canvas.
-   Masks clean export artifacts; exact complete logo crossfades at the docking beat. */
+   Masks clean export artifacts. Keep the same transparent layers through arrival and departure. */
 .parking-curtain{position:absolute;inset:0;background:#000;animation:parking-curtain 3.4s both}
-.parking-art{position:relative;width:min(900px,94vw,125svh);aspect-ratio:1920/819;isolation:isolate;pointer-events:none;animation:parking-stage 3.4s both}
+.parking-art{position:relative;width:min(900px,94vw,125svh);aspect-ratio:1920/819;isolation:isolate;pointer-events:none}
 .parking-art img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}
 .parking-fixed{clip-path:polygon(0 29%,28% 29%,28% 40%,76% 40%,76% 46%,100% 46%,100% 65%,30% 65%,30% 80%,0 80%);animation:parking-fixed 3.4s linear both}
-.parking-text-repair{clip-path:polygon(29% 42%,76% 42%,76% 45.5%,83% 45.5%,83% 48.5%,29% 52%);mix-blend-mode:screen;animation:parking-fixed 3.4s linear both}
+/* The source is black-backed; use only its brightness as a transparent
+   matte to repair the small lettering seam between the exported layers. */
+.parking-text-repair{position:absolute;inset:0;background:#fff;mask-image:url('/media/logo.webp');mask-mode:luminance;mask-size:100% 100%;mask-repeat:no-repeat;clip-path:polygon(29% 42%,76% 42%,76% 45.5%,83% 45.5%,83% 48.5%,29% 52%);animation:parking-fixed 3.4s linear both}
 .parking-car{clip-path:polygon(24% 12%,100% 12%,100% 47.2%,84% 47.2%,80% 43.5%,76% 42.2%,24% 40%);animation:parking-car 3.4s cubic-bezier(.15,.83,.2,1) both}
 .parking-line{clip-path:polygon(17% 66%,100% 66%,100% 79%,17% 79%,17% 73%,22% 72%);animation:parking-line 3.4s cubic-bezier(.18,.8,.2,1) both}
-.parking-complete{mix-blend-mode:screen;animation:parking-complete 3.4s linear both}
 /* Light is a separate, oversized layer. Each ellipse reaches zero alpha
    BEFORE its own bounds; nothing is clipped to the original logo bitmap. */
 .logo-light-field{position:absolute;display:block;inset:0;overflow:visible;pointer-events:none;mix-blend-mode:screen}
@@ -395,7 +396,7 @@ header .menu-toggle{border-radius:50%}
 .parking-art{overflow:visible}
 .parking-flash{animation:parking-flash 3.4s linear both}
 .parking-flash .logo-light{animation:parking-bloom 3.4s linear both}
-@keyframes parking-flash{0%,68%{opacity:0}74%,76%{opacity:1}81%{opacity:.42}87%,100%{opacity:0}}
+@keyframes parking-flash{0%,68%{opacity:0}74%,76%{opacity:1}80%,100%{opacity:0}}
 @keyframes parking-bloom{0%,68%{scale:.72}74%{scale:1}81%{scale:1.28}87%,100%{scale:1.45}}
 /* The header light field is aligned to the image canvas rather than the
    taller header container. The gentle rhythm continues across public routes. */
@@ -404,11 +405,28 @@ header .menu-toggle{border-radius:50%}
 .header-logo-glow .logo-light-underline{animation-delay:-.65s}
 @keyframes logo-breathe{0%,100%{opacity:.24;scale:.86}50%{opacity:.88;scale:1.13}}
 @media(prefers-reduced-motion:reduce){.parking-flash{display:none}.header-logo-glow .logo-light{animation:none;opacity:.44;scale:1}}
-@keyframes parking-fixed{0%{opacity:0;filter:blur(8px)}13%,68%{opacity:1;filter:blur(0)}74%,100%{opacity:0}}
-@keyframes parking-car{0%,10%{transform:translateX(65%) translateY(-4%);opacity:0;filter:blur(4px)}22%{opacity:1}55%{transform:translateX(-1%);filter:blur(0)}64%,70%{transform:translateX(0);opacity:1}74%,100%{opacity:0;transform:translateX(0)}}
-@keyframes parking-line{0%,16%{opacity:0;transform:translateX(-58%)}31%{opacity:1}58%{transform:translateX(.5%)}64%,70%{transform:translateX(0);opacity:1}74%,100%{opacity:0;transform:translateX(0)}}
-@keyframes parking-complete{0%,65%{opacity:0}70%,80%{opacity:1}93%,100%{opacity:0}}
-@keyframes parking-stage{0%,80%{transform:scale(1)}100%{transform:scale(1.035)}}
+@keyframes parking-fixed{
+  0%{opacity:0;filter:blur(8px);transform:translateY(0)}
+  13%,80%{opacity:1;filter:blur(0);transform:translateY(0)}
+  80%{animation-timing-function:cubic-bezier(.45,0,.75,.5)}
+  98%,100%{opacity:0;filter:blur(0);transform:translateY(38%)}
+}
+@keyframes parking-car{
+  0%,10%{transform:translateX(65%) translateY(-4%);opacity:0;filter:blur(4px)}
+  22%{opacity:1}
+  55%{transform:translateX(-1%);filter:blur(0)}
+  64%,80%{transform:translateX(0);opacity:1;filter:blur(0)}
+  80%{animation-timing-function:cubic-bezier(.45,0,.75,.5)}
+  98%,100%{opacity:0;transform:translateX(105%) translateY(-4%);filter:blur(0)}
+}
+@keyframes parking-line{
+  0%,16%{opacity:0;transform:translateX(-58%)}
+  31%{opacity:1}
+  58%{transform:translateX(.5%)}
+  64%,80%{transform:translateX(0);opacity:1}
+  80%{animation-timing-function:cubic-bezier(.45,0,.75,.5)}
+  98%,100%{opacity:0;transform:translateX(-105%)}
+}
 @keyframes parking-curtain{0%,78%{clip-path:inset(0);opacity:1}100%{clip-path:inset(50% 0);opacity:0}}
 @supports(mask-composite:exclude){
   .parking-curtain{mask-image:linear-gradient(#000,#000),radial-gradient(ellipse,#000 62%,transparent 75%);mask-composite:exclude;mask-repeat:no-repeat;mask-position:center;mask-size:100% 100%,0px 0px;animation-name:parking-aperture}
@@ -805,3 +823,4 @@ footer .studio-credit:hover{color:var(--gold)}
 .staff-request-id{display:grid;gap:6px;min-width:0;flex:1;color:#203747}.staff-request-id strong{overflow-wrap:anywhere}.staff-request-id small{color:#607689;font-size:.76rem;overflow-wrap:anywhere}.staff-request-id .crm-status{justify-self:start}
 .staff-review-actions{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end}.staff-review-actions .staff-approve{background:#fff0b7;color:#674d07;border-color:#deb747}.staff-review-actions .staff-approve:hover{background:#ffdf75}
 @media(max-width:600px){.staff-request-row{flex-wrap:wrap}.staff-review-actions{width:100%;justify-content:flex-start;padding-left:54px}.staff-notification{padding:12px}.staff-access .crm-panel-head h2{font-size:1.08rem}}
+

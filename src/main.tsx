@@ -93,10 +93,9 @@ function Intro() {
       <div className="parking-curtain" />
       <div className="parking-art">
         <img className="parking-fixed" src="/media/parking/fixed.webp" alt="" fetchPriority="high"/>
-        <img className="parking-text-repair" src="/media/logo.webp" alt=""/>
+        <span className="parking-text-repair"/>
         <img className="parking-car" src="/media/parking/car.webp" alt="" fetchPriority="high"/>
         <img className="parking-line" src="/media/parking/underline.webp" alt="" fetchPriority="high"/>
-        <img className="parking-complete" src="/media/logo.webp" alt="" fetchPriority="high"/>
         <LogoGlow variant="intro"/>
       </div>
     </div>
@@ -133,4 +132,5 @@ return <footer>
 
 function App(){const loc=useLocation();const admin=loc.pathname.startsWith('/admin');useEffect(()=>{window.scrollTo({top:0,behavior:'instant'})},[loc.pathname]);useScrollReveal(loc.pathname,!admin);return admin?<Admin/>:<><Intro/><Header/><main id="main"><Routes><Route path="/" element={<Home/>}/><Route path="/fahrzeuge" element={<Catalog/>}/><Route path="/fahrzeuge/:id" element={<Detail/>}/><Route path="/ankauf" element={<FormPage key="ankauf" kind="ankauf"/>}/><Route path="/suchauftrag" element={<FormPage key="suchauftrag" kind="suchauftrag"/>}/><Route path="/kontakt" element={<FormPage key="kontakt" kind="kontakt"/>}/><Route path="/leistungen" element={<Services/>}/><Route path="/ueber-uns" element={<About/>}/><Route path="/impressum" element={<Legal/>}/><Route path="/datenschutz" element={<Legal privacy/>}/><Route path="*" element={<section className="section inner"><h1>Seite nicht gefunden</h1><Btn to="/">Zur Startseite</Btn></section>}/></Routes></main><Footer/></>}
 createRoot(document.getElementById('root')!).render(<BrowserRouter><App/></BrowserRouter>);
+
 
