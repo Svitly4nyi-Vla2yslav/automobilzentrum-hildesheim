@@ -87,3 +87,22 @@ test('staff approval uses explicit safe transitions with no owner escalation',()
  for(const action of ['approve','reject','revoke'])assert.equal(decisionRole('owner',action),null);
  assert.equal(decisionRole('pending','revoke'),null);assert.equal(decisionRole('employee','approve'),null);
 });
+
+import {MAX_PHOTOS,MAX_VEHICLE_PHOTOS,validatePhotos,assertImageBytes} from '../src/imageFiles.ts';
+test('24 vehicle photos are accepted including existing photos; guest uploads stay at 8',()=>{
+ const avif=new File([Buffer.from('00000020667479706176696600000000617669666d6966316d6961664d413142','hex')],'car.avif',{type:'image/avif'});
+ assert.equal(MAX_VEHICLE_PHOTOS,24);
+ assert.equal(MAX_PHOTOS,8);
+ assert.doesNotThrow(()=>validatePhotos(Array(24).fill(avif),0,MAX_VEHICLE_PHOTOS));
+ assert.doesNotThrow(()=>validatePhotos([avif],23,MAX_VEHICLE_PHOTOS));
+ assert.throws(()=>validatePhotos([avif],24,MAX_VEHICLE_PHOTOS),/24 Fotos/);
+ assert.throws(()=>validatePhotos(Array(9).fill(avif)),/8 Fotos/);
+});
+test('AVIF signature accepts major and compatible brands, rejects other HEIF and mismatched MIME',async()=>{
+ const file=(major,compatible,mime='image/avif')=>new File([Buffer.concat([Buffer.from([0,0,0,20]),Buffer.from('ftyp'+major),Buffer.alloc(4),Buffer.from(compatible)])],'car.avif',{type:mime});
+ assert.equal(await assertImageBytes(file('avif','mif1')),'avif');
+ assert.equal(await assertImageBytes(file('mif1','avif')),'avif');
+ await assert.rejects(assertImageBytes(file('heic','mif1')),/Ungültige Bilddatei/);
+ await assert.rejects(assertImageBytes(file('avif','mif1','image/png')),/Ungültige Bilddatei/);
+ await assert.rejects(assertImageBytes(new File(['not a picture'],'car.avif',{type:'image/avif'})),/Ungültige Bilddatei/);
+});

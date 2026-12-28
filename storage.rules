@@ -10,7 +10,7 @@ service firebase.storage {
     function anonymous() { return signedIn() && request.auth.token.firebase.sign_in_provider == 'anonymous'; }
     function validImage() {
       return request.resource != null && request.resource.size >= 12 && request.resource.size <= 5*1024*1024 &&
-        request.resource.contentType in ['image/jpeg','image/png','image/webp'];
+        request.resource.contentType in ['image/jpeg','image/png','image/webp','image/avif'];
     }
     match /vehicles/{vehicleId}/{photo} {
       // Available listing photographs are deliberately public; unpublished originals stay staff-only.
@@ -19,7 +19,7 @@ service firebase.storage {
          firestore.get(/databases/(default)/documents/vehicles/$(vehicleId)).data.status == 'available' &&
          photo in firestore.get(/databases/(default)/documents/vehicles/$(vehicleId)).data.photoPaths);
       allow list: if false;
-      allow create: if staff() && photo.matches('^[a-f0-9-]{36}[.](jpg|png|webp)$') && validImage();
+      allow create: if staff() && photo.matches('^[a-f0-9-]{36}[.](jpg|png|webp|avif)$') && validImage();
       allow delete: if staff();
       allow update: if false;
     }

@@ -158,14 +158,15 @@ app.use(
   "/vehicle-media",
   express.static(publicMedia, { dotfiles: "deny", maxAge: "1d" }),
 );
-const upload = multer({
+const uploadPhotos = (max) => multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024, files: 8, fields: 1, fieldSize: 32000 },
-}).array("photos", 8);
+  limits: { fileSize: 5 * 1024 * 1024, files: max, fields: 1, fieldSize: 32000 },
+}).array("photos", max);
+const upload = uploadPhotos(8), vehicleUpload = uploadPhotos(24);
 async function saveImages(files, dir) {
   const ext = files.map((f) => imageExtension(f.buffer));
   if (ext.some((x) => !x))
-    throw Error("Nur gültige JPEG-, PNG- und WebP-Bilder sind erlaubt.");
+    throw Error("Nur gültige JPEG-, PNG-, WebP- und AVIF-Bilder sind erlaubt.");
   const names = [];
   try {
     for (let i = 0; i < files.length; i++) {
@@ -295,11 +296,11 @@ async function saveVehicle(req, res) {
   if (
     kept.some((x) => !previous.includes(x)) ||
     new Set(kept).size !== kept.length ||
-    kept.length + (req.files || []).length > 8
+    kept.length + (req.files || []).length > 24
   )
     return res
       .status(400)
-      .json({ error: "Maximal acht gültige Fotos je Fahrzeug." });
+      .json({ error: "Maximal 24 gültige Fotos je Fahrzeug." });
   const names = await saveImages(req.files || [], publicMedia);
   const photos = [...kept, ...names.map((n) => "/vehicle-media/" + n)];
   let v;
@@ -343,8 +344,8 @@ async function saveVehicle(req, res) {
   );
   res.json(v);
 }
-app.post("/api/admin/vehicles", upload, saveVehicle);
-app.patch("/api/admin/vehicles/:id", validateId, upload, saveVehicle);
+app.post("/api/admin/vehicles", vehicleUpload, saveVehicle);
+app.patch("/api/admin/vehicles/:id", validateId, vehicleUpload, saveVehicle);
 app.delete("/api/admin/vehicles/:id", validateId, async (req, res) => {
   if (req.session.user.role !== "owner")
     return res

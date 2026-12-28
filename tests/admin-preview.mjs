@@ -19,7 +19,7 @@ try{
   const abs=p.getByRole('button',{name:'ABS',exact:true});assert.equal(await abs.getAttribute('aria-pressed'),'false');assert.ok((await abs.boundingBox()).width<125);await abs.click();assert.equal(await abs.getAttribute('aria-pressed'),'true');await abs.click();assert.equal(await abs.getAttribute('aria-pressed'),'false');await p.getByRole('button',{name:'Vorschläge übernehmen'}).click();assert.equal(await abs.getAttribute('aria-pressed'),'true');assert.equal(await p.locator('.equipment-options input[type=checkbox]').count(),0);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),viewport.width);
   await p.getByLabel('Individuelle Fahrzeugbeschreibung').fill('Browser-Test. Vollständige Beschreibung und Fahrzeughistorie.');
   await p.getByRole('button',{name:'Weiter',exact:true}).click();await p.locator('input[type=file]').setInputFiles(['public/media/vehicle-placeholder-sedan.webp','public/media/vehicle-placeholder-suv.webp','public/media/vehicle-placeholder-compact.webp']);
-  await p.getByText('3 / 8 Fotos').waitFor();
+  await p.getByText('3 / 24 Fotos').waitFor();
   await p.getByRole('button',{name:'Weiter',exact:true}).click();await p.getByLabel('Verkaufspreis (€) *').fill('19900');await p.getByLabel('Finanzierungsoption').selectOption('both');await p.getByLabel('Sollzins-Annahme (% p. a.)').fill('4.5');await p.getByLabel('Monatsrate (€)').fill('299');await p.getByLabel('Verkaufsstatus').selectOption('available');await p.getByRole('button',{name:'Fahrzeug veröffentlichen'}).click();
   await p.getByText('In dieser Demo gespeichert. Keine Veröffentlichung.').waitFor();
   assert.equal(requests.filter(s=>s.includes('/api/admin')||s.includes('/api/login')).length,0);

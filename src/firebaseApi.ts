@@ -8,7 +8,7 @@ import {firebaseConfig} from './firebaseConfig';
 import {requestPasswordReset} from './passwordReset';
 import {completeStaffLogin,isStaffRole,isRequestRole,decisionRole,type StaffRequest,type GoogleStaffResult} from './staffLogin';
 import {demoVehicles} from './demoVehicles';
-import {assertImageBytes,validatePhotos} from './imageFiles';
+import {assertImageBytes,validatePhotos,MAX_VEHICLE_PHOTOS} from './imageFiles';
 import type {Vehicle,Inquiry} from './types';
 
 const main=getApps().find(a=>a.name==='amz')||initializeApp(firebaseConfig,'amz');
@@ -28,7 +28,7 @@ const ready=Promise.all([setPersistence(auth,browserSessionPersistence),setPersi
 const vehicleSchema=z.object({
   make:z.string().trim().min(1).max(80),model:z.string().trim().min(1).max(120),year:z.number().int().min(1900).max(2100),mileage:z.number().int().min(0).max(2000000),
   fuel:z.string().max(40),transmission:z.string().max(40),price:z.number().min(0).max(10000000),power:z.number().int().min(0).max(3000),color:z.string().max(80),body:z.string().max(80),description:z.string().max(10000),status:z.enum(['available','reserved','sold','draft']),demo:z.boolean().default(false),registration:z.string().regex(/^(?:[0-9]{4}-(?:0[1-9]|1[0-2]))?$/).optional(),trim:z.string().max(180).optional(),equipment:z.string().max(10000).optional(),doors:z.number().int().min(1).max(10).optional(),seats:z.number().int().min(1).max(30).optional(),owners:z.number().int().min(0).max(100).optional(),stockNumber:z.string().max(80).optional(),emissionClass:z.string().max(40).optional(),drive:z.string().max(40).optional(),vehicleCondition:z.string().max(160).optional(),taxLabel:z.string().max(160).optional(),financeMode:z.enum(['none','finance','leasing','both']).optional(),financeAnnual:z.number().min(0).max(30).optional(),financeMonths:z.number().int().min(12).max(120).optional(),financeDownPct:z.number().int().min(0).max(90).optional(),financeBalloonPct:z.number().int().min(0).max(50).optional(),leaseMonthly:z.number().min(0).max(1000000).optional(),leaseMonths:z.number().int().min(12).max(120).optional(),leaseDown:z.number().min(0).max(10000000).optional(),leaseKmYear:z.number().int().min(0).max(200000).optional(),financeNote:z.string().max(1000).optional(),
-  photoPaths:z.array(z.string().regex(/^[a-f0-9-]{36}\.(jpg|png|webp)$/)).max(8).optional(),
+  photoPaths:z.array(z.string().regex(/^[a-f0-9-]{36}\.(jpg|png|webp|avif)$/)).max(MAX_VEHICLE_PHOTOS).optional(),
 });
 const inquirySchema=z.object({kind:z.enum(['ankauf','suchauftrag','kontakt']),consent:z.literal(true),data:z.record(z.string().max(50),z.string().max(3000)).refine(d=>Object.keys(d).length<=25&&!!d.name?.trim()&&z.email().safeParse(d.email).success)});
 const bodyForm=(init?:RequestInit)=>{if(!(init?.body instanceof FormData))throw Error('Ungültige Eingabe.');const fd=init.body;return {payload:JSON.parse(String(fd.get('payload'))),files:fd.getAll('photos').filter((x):x is File=>x instanceof File)}};
@@ -113,7 +113,7 @@ async function saveVehicle(id:string|undefined,init?:RequestInit){
   if(id&&!old?.exists())throw Error('Fahrzeug nicht gefunden.');
   const previous:string[]=old?.data()?.photoPaths||[];
   const kept=parsed.photoPaths??previous;if(kept.some(p=>!previous.includes(p))||new Set(kept).size!==kept.length)throw Error('Ungültige Fotoauswahl.');
-  validatePhotos(files,kept.length);
+  validatePhotos(files,kept.length,MAX_VEHICLE_PHOTOS);
   const ext=await Promise.all(files.map(assertImageBytes)),uploaded:string[]=[];
   try{
     for(let i=0;i<files.length;i++){const name=crypto.randomUUID()+'.'+ext[i];await uploadBytes(ref(storage,'vehicles/'+target.id+'/'+name),files[i],{contentType:files[i].type});uploaded.push(name)}
