@@ -9,21 +9,13 @@ service cloud.firestore {
     function staff() { return role('owner') || role('employee'); }
     function anonymous() { return signedIn() && request.auth.token.firebase.sign_in_provider == 'anonymous'; }
     function boundedString(v,n) { return v is string && v.size() <= n; }
-    function photoName(v) { return v is string && v.matches('^[a-f0-9-]{36}[.](jpg|png|webp|avif)$'); }
+    function validPhotoNames(p) {
+      let joined = p.join(',');
+      return joined.split(',') == p && joined.matches('^[a-f0-9-]{36}[.](jpg|png|webp|avif)(,[a-f0-9-]{36}[.](jpg|png|webp|avif)){0,23}$');
+    }
     function validPhotoList(p) {
       return p is list && p.size() <= 24 && p.toSet().size() == p.size() &&
-        (p.size() < 1 || photoName(p[0])) && (p.size() < 2 || photoName(p[1])) &&
-        (p.size() < 3 || photoName(p[2])) && (p.size() < 4 || photoName(p[3])) &&
-        (p.size() < 5 || photoName(p[4])) && (p.size() < 6 || photoName(p[5])) &&
-        (p.size() < 7 || photoName(p[6])) && (p.size() < 8 || photoName(p[7])) &&
-        (p.size() < 9 || photoName(p[8])) && (p.size() < 10 || photoName(p[9])) &&
-        (p.size() < 11 || photoName(p[10])) && (p.size() < 12 || photoName(p[11])) &&
-        (p.size() < 13 || photoName(p[12])) && (p.size() < 14 || photoName(p[13])) &&
-        (p.size() < 15 || photoName(p[14])) && (p.size() < 16 || photoName(p[15])) &&
-        (p.size() < 17 || photoName(p[16])) && (p.size() < 18 || photoName(p[17])) &&
-        (p.size() < 19 || photoName(p[18])) && (p.size() < 20 || photoName(p[19])) &&
-        (p.size() < 21 || photoName(p[20])) && (p.size() < 22 || photoName(p[21])) &&
-        (p.size() < 23 || photoName(p[22])) && (p.size() < 24 || photoName(p[23]));
+        (p.size() == 0 || validPhotoNames(p));
     }
     function validVehicle(d) {
       return d.keys().hasOnly(['make','model','year','mileage','fuel','transmission','price','power','color','body','description','status','demo','photoPaths','createdAt','updatedAt','registration','trim','equipment','doors','seats','owners','stockNumber','emissionClass','drive','vehicleCondition','taxLabel','financeMode','financeAnnual','financeMonths','financeDownPct','financeBalloonPct','leaseMonthly','leaseMonths','leaseDown','leaseKmYear','financeNote']) &&
