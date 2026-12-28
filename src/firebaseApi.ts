@@ -8,7 +8,7 @@ import {firebaseConfig} from './firebaseConfig';
 import {requestPasswordReset} from './passwordReset';
 import {completeStaffLogin,isStaffRole,isRequestRole,decisionRole,type StaffRequest,type GoogleStaffResult} from './staffLogin';
 import {demoVehicles} from './demoVehicles';
-import {assertImageBytes,validatePhotos,MAX_VEHICLE_PHOTOS} from './imageFiles';
+import {assertImageBytes,validatePhotos,MAX_VEHICLE_PHOTOS,MAX_PHOTO_BYTES,normalizeDownloadedImage} from './imageFiles';
 import type {Vehicle,Inquiry} from './types';
 
 const main=getApps().find(a=>a.name==='amz')||initializeApp(firebaseConfig,'amz');
@@ -140,11 +140,13 @@ async function submitInquiry(init?:RequestInit){
  finally{await signOut(guestAuth).catch(()=>{})}
  return {ok:true};
 }
-export async function downloadFirebaseInquiryPhoto(id:string,slot:string){
- await staff();
- const blob=await getBlob(ref(storage,'inquiryUploads/'+id+'/'+slot),5*1024*1024);
- const extension=await assertImageBytes(blob);
- const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Fahrzeugfoto-'+slot+'.'+extension;a.click();setTimeout(()=>URL.revokeObjectURL(url),30_000);
+export async function readFirebaseInquiryPhoto(id:string,slot:string){
+ await ready;await auth.authStateReady();
+ if(!auth.currentUser||auth.currentUser.isAnonymous)throw Error('Bitte anmelden.');
+ if(!id||id.includes('/')||! /^[0-7]$/.test(slot))throw Error('Ungültiger Fotoverweis.');
+ // The authenticated Storage request enforces the staff rule. No public download token.
+ const blob=await getBlob(ref(storage,'inquiryUploads/'+id+'/'+slot),MAX_PHOTO_BYTES+1);
+ return normalizeDownloadedImage(blob);
 }
 export async function firebaseApi(url:string,init?:RequestInit):Promise<unknown>{
  const method=init?.method||'GET';

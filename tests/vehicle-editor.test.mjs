@@ -106,3 +106,21 @@ test('AVIF signature accepts major and compatible brands, rejects other HEIF and
  await assert.rejects(assertImageBytes(file('avif','mif1','image/png')),/Ungültige Bilddatei/);
  await assert.rejects(assertImageBytes(new File(['not a picture'],'car.avif',{type:'image/avif'})),/Ungültige Bilddatei/);
 });
+
+test('private Storage download preserves all original bytes even when Blob.slice drops MIME',async()=>{
+ const {normalizeDownloadedImage}=await import('../src/imageFiles.ts');
+ const bytes=Buffer.from('00000020667479706176696600000000617669666d6966316d6961664d413142','hex');
+ const original=new Blob([bytes],{type:'image/avif'});
+ const truncatedMime=original.slice(0,MAX_PHOTOS*1024*1024);
+ assert.equal(truncatedMime.type,'');
+ const {blob,extension}=await normalizeDownloadedImage(truncatedMime);
+ assert.equal(extension,'avif');assert.equal(blob.type,'image/avif');
+ assert.deepEqual(Buffer.from(await blob.arrayBuffer()),bytes);
+ await assert.rejects(normalizeDownloadedImage(new Blob([bytes],{type:'image/png'})),/Ungültige Bilddatei/);
+ await assert.rejects(normalizeDownloadedImage(new Blob(['not a picture'])) ,/Ungültige Bild/);
+});
+test('inquiry labels and date use German and preserve long/Unicode customer messages',async()=>{
+ const {inquiryDetails,inquiryDate}=await import('../src/inquiryData.ts');
+ assert.deepEqual(inquiryDetails({data:{name:'Customer',email:'test@example.invalid',topic:'Fahrzeugverkauf',message:'тест',vehicle:''}}),[['Anliegen','Fahrzeugverkauf'],['Nachricht','тест']]);
+ assert.match(inquiryDate('2026-12-29T08:30:00Z'),/09:30/);
+});

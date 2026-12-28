@@ -1,5 +1,6 @@
 import {firebaseEnabled,firebaseRequested,expressOnly} from './firebaseConfig';
 import {demoVehicles} from './demoVehicles';
+import {normalizeDownloadedImage} from './imageFiles';
 export type Vehicle = { _id:string; make:string; model:string; year:number; mileage:number; fuel:string; transmission:string; price:number; power:number; color:string; body:string; description:string; registration?:string; trim?:string; equipment?:string; doors?:number; seats?:number; owners?:number; stockNumber?:string; emissionClass?:string; drive?:string; vehicleCondition?:string; taxLabel?:string; financeMode?:'none'|'finance'|'leasing'|'both'; financeAnnual?:number; financeMonths?:number; financeDownPct?:number; financeBalloonPct?:number; leaseMonthly?:number; leaseMonths?:number; leaseDown?:number; leaseKmYear?:number; financeNote?:string; photos:string[]; photoPaths?:string[]; demo?:boolean; createdAt?:string; status:'available'|'reserved'|'sold'|'draft' };
 export type Inquiry = { _id:string; kind:string; name:string; email:string; phone?:string; data:Record<string,string>; status:string; createdAt:string; photos:string[] };
 export const makes=['Audi','BMW','Mercedes-Benz','Volkswagen','Škoda','SEAT','Ford','Opel','Toyota','Hyundai','Kia','Volvo','Porsche','Renault','Peugeot','Fiat','Mazda','Nissan','Sonstige'];
@@ -56,7 +57,9 @@ export async function api<T>(url:string, init?:RequestInit):Promise<T>{
     throw e instanceof SyntaxError?Error('Datenbank noch nicht verbunden. Bitte kontaktieren Sie uns telefonisch.'):e;
   }
 }
-export async function downloadInquiryPhoto(id:string,slot:string,index:number){
-  if(firebaseEnabled){const {downloadFirebaseInquiryPhoto}=await import('./firebaseApi');return downloadFirebaseInquiryPhoto(id,slot)}
-  window.open('/api/admin/inquiries/'+encodeURIComponent(id)+'/photos/'+index,'_blank','noopener,noreferrer');
+export async function readInquiryPhoto(id:string,slot:string,index:number){
+  if(firebaseEnabled){const {readFirebaseInquiryPhoto}=await import('./firebaseApi');return readFirebaseInquiryPhoto(id,slot)}
+  const response=await fetch('/api/admin/inquiries/'+encodeURIComponent(id)+'/photos/'+index,{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(20000)});
+  if(!response.ok)throw Error('Foto konnte nicht geladen werden.');
+  return normalizeDownloadedImage(await response.blob());
 }

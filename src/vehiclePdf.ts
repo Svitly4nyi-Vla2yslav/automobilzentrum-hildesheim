@@ -3,7 +3,7 @@ import {type Vehicle,money} from './types';
 import {vehicleFacts,vehicleName,equipmentList,currencyCents,financing} from './vehicleData';
 import {placeholderFor} from './demoVehicles';
 import {dealer} from './dealer';
-async function imageData(url:string,transparent=false){
+export async function imageData(url:string,transparent=false){
  const result=await fetch(url,{signal:AbortSignal.timeout(7000)});
  if(!result.ok)throw Error('Image unavailable');
  const bitmap=await createImageBitmap(await result.blob());
