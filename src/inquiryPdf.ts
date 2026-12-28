@@ -1,6 +1,6 @@
 import {jsPDF} from 'jspdf';
 import type {Inquiry} from './types';
-import {inquiryDate,inquiryDetails,inquiryKindLabels,inquiryStatusLabels} from './inquiryData';
+import {inquiryDate,inquiryDetails,inquiryKindLabels,inquiryStatusLabel} from './inquiryData';
 import {imageData} from './vehiclePdf';
 
 export async function downloadInquiryPDF(inquiry:Inquiry,sources:(string|null)[],demo=false){
@@ -71,7 +71,7 @@ export async function downloadInquiryPDF(inquiry:Inquiry,sources:(string|null)[]
  header(true);
  paragraph(inquiryKindLabels[inquiry.kind]||inquiry.kind,21,true);
  if(demo)paragraph('Vorschau – Beispieldaten',10,true);
- field('Eingang',inquiryDate(inquiry.createdAt));field('Status',inquiryStatusLabels[inquiry.status]||inquiry.status);
+ field('Eingang',inquiryDate(inquiry.createdAt));field('Status',inquiryStatusLabel(inquiry.status));
  heading('Kontaktdaten');field('Name',inquiry.name);field('E-Mail',inquiry.email);if(inquiry.phone)field('Telefon',inquiry.phone);
  heading('Anfragedetails');for(const [label,value] of inquiryDetails(inquiry))field(label,value);
  if(pictures.length){

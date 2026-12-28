@@ -124,3 +124,25 @@ test('inquiry labels and date use German and preserve long/Unicode customer mess
  assert.deepEqual(inquiryDetails({data:{name:'Customer',email:'test@example.invalid',topic:'Fahrzeugverkauf',message:'тест',vehicle:''}}),[['Anliegen','Fahrzeugverkauf'],['Nachricht','тест']]);
  assert.match(inquiryDate('2026-12-29T08:30:00Z'),/09:30/);
 });
+
+test('marking an inquiry read or closed removes it from the new inbox but preserves its photos and data',async()=>{
+ const {newInquiries,filterInquiries,updateInquiryStatus,inquiryStatusLabel}=await import('../src/inquiryData.ts');
+ const message={_id:'request-1',kind:'ankauf',status:'new',data:{message:'Test'},photos:['0','1','2']};
+ const other={_id:'request-2',kind:'kontakt',status:'new',data:{message:'Test 2'},photos:[]};
+ const initial=[message,other];
+ assert.equal(newInquiries(initial).length,2);
+ const read=updateInquiryStatus(initial,message._id,'processing');
+ assert.equal(newInquiries(read).length,1);
+ assert.equal(filterInquiries(read,'new')[0]._id,other._id);
+ assert.equal(filterInquiries(read,'processing')[0].photos,message.photos);
+ assert.match(inquiryStatusLabel('processing'),/Gelesen/);
+ const closed=updateInquiryStatus(read,message._id,'closed');
+ assert.equal(newInquiries(closed).length,1);
+ assert.equal(filterInquiries(closed,'closed')[0].data,message.data);
+ assert.equal(filterInquiries(closed,'all').length,2);
+ assert.equal(filterInquiries(closed,'ankauf')[0].status,'closed');
+ const reopened=updateInquiryStatus(closed,message._id,'processing');
+ assert.equal(newInquiries(reopened).length,1);
+ assert.equal(newInquiries(updateInquiryStatus(reopened,message._id,'new')).length,2);
+ assert.equal(initial[0].status,'new');
+});

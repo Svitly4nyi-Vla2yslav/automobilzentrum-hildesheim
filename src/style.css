@@ -855,3 +855,12 @@ footer .studio-credit:hover{color:var(--gold)}
 .inquiry-lightbox>img{display:block;width:100%;height:auto;max-height:70dvh;object-fit:contain;background:#edf3f8;border-radius:8px}
 .inquiry-lightbox>a{margin-top:12px;text-decoration:none}
 .inquiry-thumbnail:focus-visible,.inquiry-lightbox :is(a,button):focus-visible,.inquiry-attachments :is(a,button):focus-visible{outline:2px solid #136ba9;outline-offset:3px}
+
+.inquiry-panel .crm-panel-head{align-items:flex-start;flex-wrap:wrap}
+.inquiry-status-label{display:inline-flex;align-items:center;margin-top:3px;padding:5px 10px;border-radius:20px;font-size:.78rem;font-weight:650;color:#435567;background:#e8edf2}
+.inquiry-status-label.new{background:#fff0c4;color:#785b07}
+.inquiry-status-label.processing{background:#e3eaf9;color:#275486}
+.inquiry-status-label.closed{background:#e1f3e7;color:#246240}
+.inquiry-status-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 2px}
+.crm .inquiry-status-actions .admin-action{min-height:42px;white-space:normal;text-align:left}
+.crm .inquiry-status-actions .admin-action:disabled{opacity:.55;cursor:wait}
