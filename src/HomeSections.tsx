@@ -45,10 +45,10 @@ const purchaseServices = [
 
 export function PurchaseServices() {
   return <section className="section purchase-services" id="leistungen">
-    <div className="section-head"><div><h2>Alles rund um den Autokauf.</h2><p>Von der ersten Beratung bis zur Übergabe – wir helfen Ihnen bei den nächsten Schritten.</p></div><Link className="button outline" to="/leistungen">Alle Leistungen <ArrowUpRight size={20}/></Link></div>
+    <div className="section-head" data-reveal="rise"><div><h2>Alles rund um den Autokauf.</h2><p>Von der ersten Beratung bis zur Übergabe – wir helfen Ihnen bei den nächsten Schritten.</p></div><Link className="button outline" to="/leistungen">Alle Leistungen <ArrowUpRight size={20}/></Link></div>
     <div className="purchase-layout">
-      <figure className="purchase-image"><img src="/media/branded-purchase.webp" alt="Autoschlüssel mit AMZ-Markenzeichen" loading="lazy"/></figure>
-      <div className="purchase-list">{purchaseServices.map(([Icon,title,desc,to])=><Link className="purchase-row" to={to} key={title}><Icon className="purchase-icon" size={27} weight="light"/><div><h3>{title}</h3><p>{desc}</p></div><ArrowUpRight size={22} className="purchase-arrow"/></Link>)}</div>
+      <figure className="purchase-image" data-reveal="wipe"><img src="/media/branded-purchase.webp" alt="Autoschlüssel mit AMZ-Markenzeichen" loading="lazy"/></figure>
+      <div className="purchase-list">{purchaseServices.map(([Icon,title,desc,to],i)=><Link className="purchase-row" data-reveal="right" data-reveal-delay={i%3} to={to} key={title}><Icon className="purchase-icon" size={27} weight="light"/><div><h3>{title}</h3><p>{desc}</p></div><ArrowUpRight size={22} className="purchase-arrow"/></Link>)}</div>
     </div>
   </section>;
 }
@@ -96,10 +96,10 @@ export function Reviews() {
     position.current=event.currentTarget.scrollLeft;
   };
   return <section className="section reviews" id="bewertungen">
-    <div className="section-head"><div><h2>Was unsere Kunden sagen.</h2><p>Ausgewählte Stimmen von Fahrzeugkäufern auf mobile.de.</p></div>
+    <div className="section-head" data-reveal="rise"><div><h2>Was unsere Kunden sagen.</h2><p>Ausgewählte Stimmen von Fahrzeugkäufern auf mobile.de.</p></div>
       <a className="google-rating" href={dealer.maps} target="_blank" rel="noreferrer"><img src="/media/brands/google.svg" alt="Google"/><div><strong>{dealer.rating.toLocaleString('de-DE',{minimumFractionDigits:1})} <span className="rating-stars" aria-label="Bewertung 4,9 von 5">{Array.from({length:5},(_,i)=><Star key={i} size={16} weight="fill"/>)}</span></strong><span>{dealer.reviewCount} Google-Bewertungen <ArrowUpRight size={14}/></span><small>Stand {dealer.reviewDate}</small></div></a>
     </div>
-    <div className="review-track" ref={track} role="region" aria-label="Kundenbewertungen – horizontal verschieben" tabIndex={0}
+    <div className="review-track" data-reveal="rise" ref={track} role="region" aria-label="Kundenbewertungen – horizontal verschieben" tabIndex={0}
       onKeyDown={e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();scroll(e.key==='ArrowRight'?1:-1)}}}
       onPointerDown={e=>{interacting.current=true;resumeAt.current=performance.now()+1800;if(e.pointerType==='mouse'&&e.button===0){e.preventDefault();drag.current={x:e.clientX,left:e.currentTarget.scrollLeft};e.currentTarget.setPointerCapture(e.pointerId)}}}
       onPointerMove={e=>{const state=drag.current;if(!state)return;const delta=e.clientX-state.x;if(Math.abs(delta)>3)offset(state.left-delta)}}
@@ -107,12 +107,12 @@ export function Reviews() {
       onWheel={()=>{resumeAt.current=performance.now()+1500}}>
       {(reduced?[0]:[0,1]).map(copy=><div key={copy} ref={copy===0?group:undefined} className="review-group" aria-hidden={copy===1}>{reviewTopics.map(([name,date,quote])=><article className="review-card" key={name}><span className="rating-stars" aria-label="5 von 5 Sternen">{Array.from({length:5},(_,i)=><Star key={i} size={16} weight="fill"/>)}</span><blockquote>„{quote}“</blockquote><div className="review-byline"><strong>{name}</strong><span>mobile.de · {date}</span></div></article>)}</div>)}
     </div>
-    <div className="review-footer"><a href={dealer.reviews} target="_blank" rel="noreferrer">Ausgewählte Rezensionen (Auszüge) · Alle Bewertungen auf mobile.de <ArrowUpRight size={16}/></a><div className="carousel-actions"><button aria-label="Vorherige Bewertung" onClick={()=>scroll(-1)}><ArrowLeft/></button><button aria-label="Nächste Bewertung" onClick={()=>scroll(1)}><ArrowRight/></button></div></div>
+    <div className="review-footer" data-reveal="rise"><a href={dealer.reviews} target="_blank" rel="noreferrer">Ausgewählte Rezensionen (Auszüge) · Alle Bewertungen auf mobile.de <ArrowUpRight size={16}/></a><div className="carousel-actions"><button aria-label="Vorherige Bewertung" onClick={()=>scroll(-1)}><ArrowLeft/></button><button aria-label="Nächste Bewertung" onClick={()=>scroll(1)}><ArrowRight/></button></div></div>
   </section>;
 }
 
 export function ContactDetails() {
-  return <div className="contact-details">
+  return <div className="contact-details" data-reveal="right">
     <div className="contact-methods">
       <a href={dealer.tel}><Phone size={23}/><span><small>Telefon</small><strong>{dealer.phone}</strong></span><ArrowUpRight size={17}/></a>
       <a href={dealer.whatsapp} target="_blank" rel="noreferrer"><WhatsappLogo size={23}/><span><small>Mobil / WhatsApp</small><strong>{dealer.mobile}</strong></span><ArrowUpRight size={17}/></a>
@@ -142,7 +142,7 @@ export function HomeContact() {
   }
   return <section className="contact-section" id="kontakt">
     <div className="section contact-grid">
-      <div><h2>Kontakt zu uns.</h2><p className="contact-intro">Besichtigung, Probefahrt oder eine Frage? Wir freuen uns auf Ihre Nachricht.</p>
+      <div data-reveal="left"><h2>Kontakt zu uns.</h2><p className="contact-intro">Besichtigung, Probefahrt oder eine Frage? Wir freuen uns auf Ihre Nachricht.</p>
         <div className="home-contact-form">{done?<div role="status" className="contact-success"><Check size={40}/><h3>Vielen Dank!</h3><p>Ihre Anfrage ist eingegangen.</p><button className="button outline" onClick={()=>setDone(false)}>Weitere Nachricht <ArrowRight size={18}/></button></div>:<form onSubmit={submit}>
           <div className="form-fields"><label>Vorname *<input name="firstName" required autoComplete="given-name" maxLength={80}/></label><label>Nachname *<input name="lastName" required autoComplete="family-name" maxLength={80}/></label><label>E-Mail *<input name="email" type="email" required autoComplete="email" maxLength={160}/></label><label>Telefon (optional)<input name="phone" type="tel" autoComplete="tel" maxLength={50}/></label><label className="contact-wide">Ihr Anliegen<select name="topic" defaultValue="Allgemeine Anfrage"><option>Allgemeine Anfrage</option><option>Probefahrt / Termin</option><option>Fahrzeugkauf</option><option>Fahrzeugverkauf</option><option>Finanzierung</option><option>Service</option></select></label><label className="contact-wide">Nachricht *<textarea name="message" rows={4} required maxLength={3000}/></label></div>
           <PhotoUpload files={photos} onChange={setPhotos}/><label className="consent"><input name="consent" type="checkbox" required/><span>Ich habe die <Link to="/datenschutz" target="_blank">Datenschutzhinweise</Link> zur Bearbeitung meiner Anfrage gelesen.</span></label>
@@ -153,3 +153,4 @@ export function HomeContact() {
     </div>
   </section>;
 }
+
