@@ -7,6 +7,11 @@ service firebase.storage {
         firestore.exists(/databases/(default)/documents/staff/$(request.auth.uid)) &&
         firestore.get(/databases/(default)/documents/staff/$(request.auth.uid)).data.role in ['owner','employee'];
     }
+    function owner() {
+      return signedIn() &&
+        firestore.exists(/databases/(default)/documents/staff/$(request.auth.uid)) &&
+        firestore.get(/databases/(default)/documents/staff/$(request.auth.uid)).data.role == 'owner';
+    }
     function anonymous() { return signedIn() && request.auth.token.firebase.sign_in_provider == 'anonymous'; }
     function validImage() {
       return request.resource != null && request.resource.size >= 12 && request.resource.size <= 5*1024*1024 &&
@@ -29,7 +34,7 @@ service firebase.storage {
       allow create: if anonymous() && request.auth.uid == uid && slot.matches('^[0-7]$') &&
         !firestore.exists(/databases/(default)/documents/inquiries/$(uid)) &&
         validImage() && request.resource.contentDisposition == 'attachment';
-      allow delete: if staff() || (anonymous() && request.auth.uid == uid &&
+      allow delete: if owner() || (anonymous() && request.auth.uid == uid &&
         !firestore.exists(/databases/(default)/documents/inquiries/$(uid)));
       allow get: if staff();
       allow list, update: if false;

@@ -864,3 +864,9 @@ footer .studio-credit:hover{color:var(--gold)}
 .inquiry-status-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 2px}
 .crm .inquiry-status-actions .admin-action{min-height:42px;white-space:normal;text-align:left}
 .crm .inquiry-status-actions .admin-action:disabled{opacity:.55;cursor:wait}
+
+.inquiry-delete-confirm{margin-top:12px;padding:13px;border:1px solid #e6b9b9;border-radius:10px;background:#fff2f1;color:#842b2b}
+.inquiry-delete-confirm strong{font-size:.92rem}
+.inquiry-delete-confirm p{font-size:.83rem;color:#842b2b;margin:5px 0 0}
+.crm .inquiry-delete-confirm .admin-action.danger{background:#a12727;color:#fff;border-color:#a12727}
+.crm .inquiry-delete-confirm .admin-action.danger:hover{background:#842020}

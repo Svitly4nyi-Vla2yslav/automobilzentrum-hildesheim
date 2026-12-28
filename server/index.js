@@ -371,6 +371,23 @@ app.patch("/api/admin/inquiries/:id", validateId, async (req, res) => {
   );
   i ? res.json(i) : res.status(404).json({ error: "Nicht gefunden." });
 });
+app.delete("/api/admin/inquiries/:id", validateId, async (req, res) => {
+  if (req.session.user.role !== "owner")
+    return res.status(403).json({ error: "Nur der Inhaber darf Anfragen löschen." });
+  const inquiry = await Inquiry.findById(req.params.id);
+  if (!inquiry) return res.json({ ok: true });
+  const photos = inquiry.photos || [];
+  if (photos.some(name => !/^[a-f0-9-]{36}\.(jpg|png|webp|avif)$/.test(name)))
+    return res.status(400).json({ error: "Ungültige Fotoreferenzen. Die Anfrage wurde nicht gelöscht." });
+  const removed = await Promise.allSettled(photos.map(async name => {
+    try { await unlink(path.join(privateMedia, name)); }
+    catch (error) { if (error.code !== "ENOENT") throw error; }
+  }));
+  if (removed.some(result => result.status === "rejected"))
+    return res.status(500).json({ error: "Nicht alle Fotos konnten gelöscht werden. Die Anfrage bleibt erhalten. Bitte erneut versuchen." });
+  await Inquiry.deleteOne({ _id: inquiry._id });
+  res.json({ ok: true });
+});
 app.get(
   "/api/admin/inquiries/:id/photos/:index",
   validateId,

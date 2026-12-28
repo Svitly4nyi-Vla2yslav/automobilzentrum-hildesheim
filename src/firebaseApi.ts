@@ -6,6 +6,7 @@ import {initializeAppCheck,ReCaptchaEnterpriseProvider} from 'firebase/app-check
 import {z} from 'zod';
 import {firebaseConfig} from './firebaseConfig';
 import {requestPasswordReset} from './passwordReset';
+import {deleteInquiryData} from './inquiryDeletion';
 import {completeStaffLogin,isStaffRole,isRequestRole,decisionRole,type StaffRequest,type GoogleStaffResult} from './staffLogin';
 import {demoVehicles} from './demoVehicles';
 import {assertImageBytes,validatePhotos,MAX_VEHICLE_PHOTOS,MAX_PHOTO_BYTES,normalizeDownloadedImage} from './imageFiles';
@@ -196,6 +197,15 @@ export async function firebaseApi(url:string,init?:RequestInit):Promise<unknown>
  if(url.startsWith('/admin/inquiries/')&&method==='PATCH'){
   await staff();const {status}=jsonBody(init);if(!['new','processing','closed'].includes(status))throw Error('Ungültiger Status.');
   await updateDoc(doc(db,'inquiries',decodeURIComponent(url.slice('/admin/inquiries/'.length))),{status});return {ok:true};
+ }
+ if(url.startsWith('/admin/inquiries/')&&method==='DELETE'){
+  await owner();
+  const id=decodeURIComponent(url.slice('/admin/inquiries/'.length));
+  if(!id||id.includes('/'))throw Error('Ungültige Anfrage.');
+  const target=doc(db,'inquiries',id),record=await getDocFromServer(target);
+  if(!record.exists())return {ok:true};
+  await deleteInquiryData(record.data().photos,slot=>deleteObject(ref(storage,'inquiryUploads/'+id+'/'+slot)),()=>deleteDoc(target));
+  return {ok:true};
  }
  throw Error('Nicht gefunden.');
 }

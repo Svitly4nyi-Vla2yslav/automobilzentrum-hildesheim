@@ -146,3 +146,20 @@ test('marking an inquiry read or closed removes it from the new inbox but preser
  assert.equal(newInquiries(updateInquiryStatus(reopened,message._id,'new')).length,2);
  assert.equal(initial[0].status,'new');
 });
+
+test('inquiry deletion removes attachment slots before the document and is safe to retry',async()=>{
+ const {deleteInquiryData}=await import('../src/inquiryDeletion.ts');
+ const events=[];
+ await deleteInquiryData(['0','1','2'],async slot=>{
+  events.push('photo-'+slot);
+  if(slot==='1')throw {code:'storage/object-not-found'};
+ },async()=>{events.push('document')});
+ assert.deepEqual(events,['photo-0','photo-1','photo-2','document']);
+ let documentDeleted=false;
+ await assert.rejects(deleteInquiryData(['0','1'],async slot=>{if(slot==='1')throw {code:'storage/unauthorized'}},async()=>{documentDeleted=true}),/Anfrage bleibt erhalten/);
+ assert.equal(documentDeleted,false);
+ await assert.rejects(deleteInquiryData(['../vehicles'],async()=>{assert.fail('invalid path reached storage')},async()=>{assert.fail('invalid record deleted')}),/Ungültige Fotoreferenzen/);
+ await deleteInquiryData([],async()=>{assert.fail('no photos to delete')},async()=>{documentDeleted=true});
+ assert.equal(documentDeleted,true);
+ await assert.rejects(deleteInquiryData(['0'],async()=>{},async()=>{throw Error('offline')}),/Bitte erneut versuchen/);
+});
