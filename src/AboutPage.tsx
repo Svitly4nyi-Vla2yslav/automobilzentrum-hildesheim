@@ -5,6 +5,7 @@ import {dealer} from './dealer';
 import './about.css';
 
 const facebook = 'https://www.facebook.com/amzhildesheim';
+const historyPost = 'https://www.facebook.com/reel/2178970899660698/';
 const awardsSource = 'https://www.auto1-group.com/de/press/pressrelease/dealer-awards-2026/';
 type Photo = {file: string; alt: string; caption: string; width: number; height: number};
 const photos: Photo[] = [
@@ -79,8 +80,8 @@ export default function AboutPage() {
       <div className="about-origin-text">
         <h2 id="origin-title" data-reveal="headline">Vom ersten Fahrzeug zur eigenen automobilen Geschichte.</h2>
         <p data-reveal="copy">Für den Hildesheimer Unternehmer Idris Yusufzei begann alles ganz unspektakulär: mit einem einzigen Auto auf einem Parkplatz in Itzum, in der Nähe seiner damaligen Studentenwohnung. Seine Zeit als Taxifahrer führte ihn in die Automobilbranche. Schritt für Schritt baute er seit 2012 sein Geschäft auf.</p>
-        <p data-reveal="copy" data-reveal-delay="1">Aus diesem Weg entwickelte sich ein vielseitiges Engagement rund um Mobilität: vom Taxiunternehmen Bernhardt Taxen bis zum Fahrzeughandel und zur Werkstatt. Im Pressebericht war von insgesamt mehr als 20 Beschäftigten in Yusufzeis Betrieben die Rede. Auch digitale Angebote im Taxigeschäft gehören zu seiner unternehmerischen Entwicklung.</p>
-        <p data-reveal="copy" data-reveal-delay="2">Heute reicht die Auswahl vom alltagstauglichen Gebrauchtwagen bis zum besonderen Sport- oder Luxusfahrzeug. Entscheidend ist nicht allein die Fahrzeugklasse, sondern das passende Auto für den Menschen, der es fährt.</p>
+        <p data-reveal="copy" data-reveal-delay="1">Aus diesem Weg entwickelte sich ein vielseitiges Engagement rund um Mobilität: vom Taxiunternehmen Bernhardt Taxen bis zum Fahrzeughandel, zur Werkstatt und zur Fahrzeugaufbereitung AMZ Autoglanz. Gemeinsam mit dem Autoforum Münchewiese entstand ein breiteres automobiles Angebot. Zum Zeitpunkt des Presseberichts beschäftigte Yusufzei in seinen Betrieben insgesamt mehr als 20 Menschen.</p>
+        <p data-reveal="copy" data-reveal-delay="2">Heute reicht die Auswahl vom alltagstauglichen Gebrauchtwagen bis zum besonderen Sport- oder Luxusfahrzeug. In einem Rückblick vom November 2026 bedankte sich Yusufzei ausdrücklich bei seinem Team und den Menschen, die ihn auf diesem Weg begleitet haben.</p>
         <Link className="about-inline-link" to="/fahrzeuge" data-reveal="copy" data-reveal-delay="2">Unseren Fahrzeugbestand entdecken <ArrowUpRight size={19}/></Link>
       </div>
     </section>
@@ -115,7 +116,7 @@ export default function AboutPage() {
       <div className="about-future-head">
         <div>
           <h2 id="future-title" data-reveal="headline">Raum für die nächste Etappe.</h2>
-          <p data-reveal="copy">In der Max-Planck-Straße soll das Automobilzentrum weiterwachsen. Ein zusätzliches Grundstück mit einer zu renovierenden Halle bietet Platz für neue Ideen.</p>
+          <p data-reveal="copy">An der Max-Planck-Straße und der Albert-Einstein-Straße soll die automobile Geschichte weitergehen. Ein zusätzliches Grundstück mit einer zu renovierenden Halle bietet Platz für neue Ideen.</p>
         </div>
         <div className="about-future-number" data-reveal="right">ca. 4.000 <span>m²</span><small>zusätzliches Grundstück laut Pressebericht</small></div>
       </div>
@@ -128,8 +129,8 @@ export default function AboutPage() {
         {photos.slice(6).map((photo,index)=><StoryPhoto key={photo.file} photo={photo} onOpen={openPhoto} reveal={index===0?'left':'right'}/>)}
       </div>
       <div className="about-press" data-reveal="copy">
-        <div><h3>In der Presse</h3><p>Die Journalistin Kathi Flau berichtete über Idris Yusufzeis Anfänge und die geplante Erweiterung des Autozentrums. Hinter den Zukunftsplänen steht damit eine Geschichte, die lange vor der neuen Halle begann.</p></div>
-        <a className="about-inline-link" href={dealer.instagram} target="_blank" rel="noreferrer">Zum AMZ-Profil auf Instagram <ArrowUpRight size={19}/></a>
+        <div><h3>In der Presse</h3><p>Die Journalistin Kathi Flau berichtete über Idris Yusufzeis Anfänge und die geplante Erweiterung des Autozentrums. Am 17. November 2026 blickte AMZ in einem eigenen Beitrag auf diese Geschichte zurück.</p></div>
+        <a className="about-inline-link" href={historyPost} target="_blank" rel="noreferrer">Zum Originalbeitrag vom 17.11.2026 <ArrowUpRight size={19}/></a>
       </div>
     </section>
     <section className="about-closing about-shell">
