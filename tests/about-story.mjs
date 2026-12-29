@@ -13,6 +13,12 @@ try {
    await page.goto('http://127.0.0.1:5188/ueber-uns');
    await page.keyboard.press('Escape');
    await page.getByRole('heading',{name:'Alles begann mit einem Auto.'}).waitFor();
+   const hero=page.locator('.about-hero .hero-media img');
+   assert.match(await hero.getAttribute('src'),/about-hero\.webp$/);
+   await hero.evaluate(img=>img.decode());
+   assert.equal(await hero.evaluate(img=>img.naturalWidth),1672);
+   assert.equal(Math.round((await hero.boundingBox()).width),viewport.width);
+   assert.match(await page.locator('.about-hero .hero-bottom').innerText(),/Symbolbild/);
    const images=page.locator('.amz-about figure img');
    assert.equal(await images.count(),8);assert.equal(new Set(await images.evaluateAll(nodes=>nodes.map(n=>n.src))).size,8);
    for(const img of await images.all()) {await img.scrollIntoViewIfNeeded();await img.evaluate(el=>el.decode());}

@@ -8,3 +8,5 @@ Updated 2026-12-29 from the client-supplied AMZ social posts, original photograp
 - Future hall: client-supplied project views and press illustration; labelled plans and/or visualizations. Rental remains planned, not bookable. No opening date is asserted.
 - Public Facebook page https://www.facebook.com/amzhildesheim was inaccessible through web search but accessible via the browser. The public timeline from late December back through September 2026 was reviewed, including the 17 November first-person history and the 25 September signage announcement. Earlier March coverage is based on the client-supplied post and official organizer release. No Facebook embed, tracker or invented post.
 - Public location from the existing verified dealer configuration; avoid asserting a legal founding date or changing the company's legal owner.
+
+- About hero: dedicated AI-generated, illustrative showroom scene, visibly marked as a symbolic image; it does not depict the real AMZ staff or facilities. The existing workshop photograph remains in the origin story.

@@ -65,18 +65,20 @@ export default function AboutPage() {
   },[Boolean(selected)]);
 
   return <article className="amz-about">
-    <section className="about-opening about-shell" aria-labelledby="about-title">
-      <div className="about-opening-copy">
+    <section className="hero sub-hero about-hero" aria-labelledby="about-title">
+      <div className="hero-media"><img src="/media/about/about-hero.webp" alt="" fetchPriority="high" width={1672} height={941}/></div>
+      <div className="hero-shade"/>
+      <div className="hero-copy about-opening-copy">
         <h1 id="about-title"><span>Alles begann</span><span>mit einem Auto.</span></h1>
         <p>Seit 2012 wächst aus der Begeisterung für Automobile eine Geschichte, die in Hildesheim zu Hause ist. Heute verbinden wir Fahrzeughandel und persönlichen Service – mit dem Blick nach vorn.</p>
         <a className="about-jump" href="#geschichte">Unsere Geschichte entdecken <ArrowDown size={20}/></a>
-        <div className="about-location"><MapPin size={19}/> {dealer.address} · {dealer.city}</div>
       </div>
-      <StoryPhoto photo={photos[0]} onOpen={openPhoto} className="about-opening-image" priority/>
+      <div className="hero-bottom"><span><MapPin size={18}/> {dealer.address} · {dealer.city}</span><small>KI-Illustration · Symbolbild</small></div>
     </section>
 
     <section id="geschichte" className="about-origin about-shell" aria-labelledby="origin-title">
       <div className="about-year" data-reveal="wipe">2012<span>Der Anfang</span></div>
+      <StoryPhoto photo={photos[0]} onOpen={openPhoto} className="about-origin-photo" reveal="left"/>
       <div className="about-origin-text">
         <h2 id="origin-title" data-reveal="headline">Vom ersten Fahrzeug zur eigenen automobilen Geschichte.</h2>
         <p data-reveal="copy">Für den Hildesheimer Unternehmer Idris Yusufzei begann alles ganz unspektakulär: mit einem einzigen Auto auf einem Parkplatz in Itzum, in der Nähe seiner damaligen Studentenwohnung. Seine Zeit als Taxifahrer führte ihn in die Automobilbranche. Schritt für Schritt baute er seit 2012 sein Geschäft auf.</p>

@@ -12,18 +12,23 @@
 .amz-about h2 { font-size: clamp(2.1rem, 3.65vw, 3.8rem); max-width: 20ch; }
 .amz-about h3 { font-size: clamp(1.7rem, 2.8vw, 2.9rem); }
 .amz-about p { font-size: clamp(1rem, 1.15vw, 1.125rem); line-height: 1.8; max-width: 66ch; }
-.about-opening {
-  display: grid;
-  grid-template-columns: minmax(0, 1.22fr) minmax(0, .78fr);
-  gap: clamp(2rem, 7vw, 7rem);
-  align-items: center;
-  min-height: min(850px, 100svh);
-  padding-block: 126px 58px;
+/* Reuse the site's existing full-bleed sub-page hero, with a distinct About image. */
+.amz-about .about-hero {
+  min-height: min(810px, 88svh);
+  align-items: flex-end;
 }
-.about-opening-copy h1 { font-size: clamp(3.1rem, 5.9vw, 6rem); line-height: 1.02; max-width: 100%; }
+.about-hero .hero-media img { object-position: center 55%; }
+.about-hero .hero-shade {
+  background:
+    linear-gradient(90deg,#0c131deb 0%,#0c131d91 36%,#0c131d19 76%),
+    linear-gradient(0deg,#0c131d 0%,#0c131dc4 15%,transparent 65%),
+    linear-gradient(180deg,#0c131d69 0%,transparent 25%);
+}
+.about-opening-copy h1 { font-size: clamp(3rem, 5vw, 4.75rem); line-height: 1.05; max-width: 15ch; }
 .about-opening-copy h1 span { display:block; }
 .about-opening-copy h1 span:last-child {color: var(--gold);}
-.about-opening-copy p { margin-top: 26px; max-width: 42ch; }
+.about-opening-copy p { margin-top: 22px; max-width: 48ch; color:#e0e9f4; }
+.about-hero .hero-bottom small { color:#d6e0e8; text-align:right; }
 .about-jump, .about-inline-link {
   display: inline-flex; align-items: center; gap: .75rem; width: fit-content; max-width: 100%;
   color: #ffda65; font-size: 1rem; font-weight: 700;
@@ -34,8 +39,6 @@
 .about-jump { margin-top: 24px; }
 .about-jump svg, .about-inline-link svg { flex: 0 0 auto; transition: transform .3s var(--ease); }
 .about-jump:hover, .about-inline-link:hover { color: #fff; text-decoration-color: #fff; }
-.about-location { margin-top: clamp(32px, 7vh, 76px); display:flex; align-items:center; gap: 8px; color: var(--muted); font-size:.85rem; }
-.about-location svg { flex:0 0 auto; color:var(--gold); }
 .about-photo { margin: 0; min-width: 0; }
 .about-photo-trigger {
   border: 0; padding: 0; display: block; position: relative; width: 100%;
@@ -49,13 +52,14 @@
 }
 .about-photo-trigger:hover .about-photo-expand, .about-photo-trigger:focus-visible .about-photo-expand { background:var(--gold);color:#101820;border-color:var(--gold); }
 .about-photo figcaption {color:#b4c3d2; font-size:.84rem; line-height:1.55; margin:10px 0 0;}
-.about-opening-image { max-width: 480px; width:100%; justify-self:end; }
 .about-origin {
-  display:grid; grid-template-columns: minmax(0,.64fr) minmax(0,1.36fr); gap:clamp(2rem,7vw,6rem);
+  display:grid; grid-template-columns: minmax(0,.64fr) minmax(0,1.36fr); grid-template-areas:"year story" "photo story"; grid-template-rows:auto 1fr; gap:28px clamp(2rem,7vw,6rem); align-items:start;
   padding-block: clamp(65px,9vw,125px); border-top: 1px solid var(--line);
 }
-.about-year { font-size:clamp(5rem,10vw,9.7rem); font-weight:650; color:var(--gold); line-height:.97; letter-spacing:-.04em; }
+.about-year { grid-area:year; font-size:clamp(5rem,10vw,9.7rem); font-weight:650; color:var(--gold); line-height:.97; letter-spacing:-.04em; }
 .about-year span { display:block; font-size:1rem; font-weight:600; color:var(--muted); letter-spacing:0; margin-top:16px; }
+.about-origin-text { grid-area:story; }
+.about-origin-photo { grid-area:photo; max-width:330px; }
 .about-origin-text .about-inline-link { margin-top:20px; }
 .about-milestones { background:#131e2a; padding-block:clamp(72px,9vw,126px); border-block:1px solid #b7c8da19; }
 .about-milestones h2 { max-width:none; }
@@ -101,12 +105,10 @@
 @media (prefers-reduced-motion:no-preference) {
   .about-opening-copy h1 span {animation: about-opening-title .8s var(--ease) backwards;}
   .about-opening-copy h1 span:last-child {animation-delay:.11s;}
-  .about-opening-copy p, .about-jump, .about-location {animation: about-opening-copy .72s var(--ease) .22s backwards;}
-  .about-opening-image {animation: about-opening-image .95s var(--ease) .08s backwards;}
+  .about-opening-copy p, .about-jump {animation: about-opening-copy .72s var(--ease) .22s backwards;}
   .about-lightbox[open] .about-lightbox-content > img {animation:about-opening-copy .28s var(--ease);}
   @keyframes about-opening-title {from {clip-path:inset(0 0 100%);translate:0 20px;opacity:0;}to{clip-path:inset(0);translate:0;opacity:1;}}
   @keyframes about-opening-copy {from{opacity:0;translate:0 14px;}to{opacity:1;translate:0;}}
-  @keyframes about-opening-image {from{opacity:0;clip-path:inset(0 12% 0 0);translate:15px 0;}to{opacity:1;clip-path:inset(0);translate:0;}}
 }
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
   .about-photo-trigger:hover img {transform:scale(1.025);}
@@ -114,18 +116,22 @@
   .about-inline-link:hover svg {transform:translate(3px,-3px);}
 }
 @media (max-width:950px) {
-  .about-opening {gap:36px;min-height:auto;padding-block:120px 55px;}
+  .amz-about .about-hero { min-height:min(740px,86svh); }
+  .about-hero .hero-media img { object-position: 68% center; }
+  .about-hero .hero-shade { background:linear-gradient(0deg,#0c131d 0%,#0c131de8 22%,#0c131d65 65%,#0c131d40 100%),linear-gradient(90deg,#0c131d65,transparent); }
   .about-origin {gap:35px;}
   .about-press,.about-closing {align-items:flex-start; flex-direction:column;}
   .about-press .about-inline-link {flex-shrink:1;}
 }
 @media (max-width:700px) {
   .amz-about .about-shell {width:90%;}
-  .about-opening {grid-template-columns:1fr;gap:30px;padding-block:116px 42px;}
-  .about-opening-copy h1 {font-size:clamp(3rem,10.5vw,4.2rem);}
+  .amz-about .about-hero { min-height: min(760px, 90svh); padding-top:120px; padding-bottom:100px; }
+  .about-opening-copy h1 {font-size:clamp(2.65rem,10.5vw,4.2rem);}
   .about-opening-copy p {margin-top:19px;}
-  .about-location {margin-top:26px;}
-  .about-opening-image {max-width:100%;justify-self:stretch;}
+  .about-hero .hero-bottom { align-items:flex-end; gap:10px; }
+  .about-hero .hero-bottom small {font-size:.65rem; max-width:24ch;}
+  .about-origin { grid-template-areas:"year" "story" "photo"; grid-template-rows:auto; }
+  .about-origin-photo {max-width:min(100%,380px);}
   .about-origin,.about-awards,.about-sign-copy,.about-future-head,.about-future-caption {grid-template-columns:1fr;gap:22px;}
   .about-origin-text h2 {max-width:100%;}
   .about-year {font-size:5.7rem;}
