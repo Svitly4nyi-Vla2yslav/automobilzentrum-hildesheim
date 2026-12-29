@@ -18,3 +18,5 @@ VS Web Studio footer monogram: https://vs-web-studio.de/favicon-48x48.png (studi
 Refresh: compact responsive wordmark with original swept A; translucent oversized A behind hero content; genuine brand logos; contextual purchase services, sourced reviews and home inquiry form. See docs/homepage-refresh.md for provenance.
 
 2026-12-29: Independent headline reveals and staggered supporting copy; Ankauf FAQ with keyboard-accessible accordion; Leistungen hero uses the user-supplied AI showroom illustration, explicitly labelled as a visualization. Visit hours are drawn from existing AMZ dealer data. Admin integration cards disclose unconnected channels; no credentials or simulated status.
+
+2026-12-29: Über uns is a separate editorial story in the existing AMZ visual system: actual on-location photographs, 2012 origin, event and signage coverage, distinct planned showroom images, and a keyboard-operable photo viewer. The future project and rental are not presented as open. See docs/about-story.md.
