@@ -16,3 +16,5 @@ public/media/logo.webp and automotive-loop.webm – new user-supplied AMZ emblem
 VS Web Studio footer monogram: https://vs-web-studio.de/favicon-48x48.png (studio-owned branding).
 
 Refresh: compact responsive wordmark with original swept A; translucent oversized A behind hero content; genuine brand logos; contextual purchase services, sourced reviews and home inquiry form. See docs/homepage-refresh.md for provenance.
+
+2026-12-29: Independent headline reveals and staggered supporting copy; Ankauf FAQ with keyboard-accessible accordion; Leistungen hero uses the user-supplied AI showroom illustration, explicitly labelled as a visualization. Visit hours are drawn from existing AMZ dealer data. Admin integration cards disclose unconnected channels; no credentials or simulated status.

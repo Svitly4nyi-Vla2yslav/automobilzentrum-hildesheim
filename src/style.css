@@ -870,3 +870,87 @@ footer .studio-credit:hover{color:var(--gold)}
 .inquiry-delete-confirm p{font-size:.83rem;color:#842b2b;margin:5px 0 0}
 .crm .inquiry-delete-confirm .admin-action.danger{background:#a12727;color:#fff;border-color:#a12727}
 .crm .inquiry-delete-confirm .admin-action.danger:hover{background:#842020}
+
+/* AMZ service journey and purchase questions. */
+.showroom-hero {min-height: min(810px, 88svh);}
+.showroom-hero .hero-media img {object-position: center 52%; filter:brightness(.91);}
+.showroom-hero .hero-shade {background:linear-gradient(0deg,#0c131d 0%,#0c131dd9 21%,#0c131d32 62%,#0c131d36 100%),linear-gradient(90deg,#0c131d85,transparent 71%);}
+.showroom-disclosure {padding:5px 10px;background:#0c131dcc;border-radius:4px;}
+.service-intro {max-width:750px;margin-bottom:38px;}
+.service-intro p {max-width:60ch;}
+.service-list {border-top:1px solid var(--line);}
+.service-list .service-row {padding:24px 12px;gap:24px;border-bottom:1px solid var(--line);align-items:center;}
+.service-list .service-row h3 {font-size:clamp(1.15rem,1.65vw,1.45rem);}
+.service-list .service-row p {margin:0;}
+.service-list .service-row svg {color:var(--gold);}
+.service-process {background:#121e2a;}
+.process-list {list-style:none;padding:0;margin:0;border-top:1px solid var(--line);}
+.process-step {display:grid;grid-template-columns:58px minmax(150px,.8fr) minmax(0,1.3fr);column-gap:24px;align-items:baseline;padding:28px 0;border-bottom:1px solid var(--line);}
+.process-number {font-size:1.04rem;color:var(--gold);font-variant-numeric:tabular-nums;font-weight:650;}
+.process-step h3 {font-size:clamp(1.2rem,2vw,1.6rem);}
+.process-step p {margin:0;}
+.service-visit {display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(32px,6vw,90px);align-items:center;}
+.visit-address {display:flex;align-items:center;width:fit-content;gap:14px;margin-top:24px;color:var(--gold);}
+.visit-address span {color:var(--muted);line-height:1.55;}
+.visit-hours {border:1px solid var(--line);border-radius:16px;padding:clamp(22px,3vw,38px);background:#14202b;}
+.visit-hours h3 {font-size:1.36rem;margin-bottom:20px;}
+.visit-hours p {font-size:.875rem;}
+.visit-hours .button {margin-top:24px;}
+.service-closing {display:flex;align-items:center;justify-content:space-between;gap:35px;background:#14202c;}
+.service-closing h2 {max-width:19ch;}
+.service-closing .actions {display:flex;flex-direction:column;align-items:stretch;flex:none;margin-top:0;}
+.ankauf-faq {display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:clamp(30px,6vw,85px);align-items:start;background:#111c28;}
+.faq-intro h2 {max-width:12ch;}
+.faq-intro p {max-width:38ch;}
+.faq-contact {display:flex;align-items:center;gap:9px;color:var(--gold);font-weight:650;margin-top:24px;width:fit-content;}
+.faq-list {border-top:1px solid var(--line);}
+.faq-item {border-bottom:1px solid var(--line);}
+.faq-item h3 {font-size:1rem;letter-spacing:-.01em;}
+.faq-item button {display:flex;align-items:center;justify-content:space-between;gap:24px;width:100%;text-align:left;background:none;border:0;color:#eaf1f8;padding:22px 4px;line-height:1.45;font-weight:650;}
+.faq-icon {flex:none;color:var(--gold);}
+.faq-item.is-open button {color:var(--gold);}
+.faq-item.is-open .faq-icon {transform:rotate(45deg);}
+.faq-answer {overflow:hidden;}
+.faq-answer p {margin:0;padding:0 36px 22px 4px;color:#c1cedb;max-width:65ch;}
+@media (prefers-reduced-motion:no-preference) {
+  .faq-icon {transition:transform .28s var(--ease);}
+  #main .service-row h3,#main .purchase-row h3,#main .faq-item button,#main .visit-address span {transition:color .2s ease;}
+  #main .service-row svg,#main .faq-contact svg:last-child,#main .visit-address svg:last-child,#main .stock-bottom-cta svg,#main .button svg {transition:transform .25s var(--ease);}
+  @media (hover:hover) and (pointer:fine) {
+    #main .service-row:hover h3,#main .faq-item button:hover,#main .visit-address:hover span {color:var(--gold);}
+    #main .service-row:hover svg,#main .faq-contact:hover svg:last-child,#main .visit-address:hover svg:last-child {transform:translate(3px,-3px);}
+    #main .stock-bottom-cta a:hover svg,#main .button:hover svg:last-child {transform:translateX(4px);}
+    #main .service-row:hover {background:#ffffff05;}
+    #main .faq-contact:hover,#main .stock-bottom-cta a:hover {text-decoration:underline;text-underline-offset:5px;}
+  }
+}
+@media (max-width:850px) {
+  .showroom-hero {min-height: min(740px,86svh);}
+  .showroom-hero .hero-media img {object-position:50% center;}
+  .showroom-hero .hero-shade {background:linear-gradient(0deg,#0c131d 0%,#0c131de8 24%,#0c131d42 65%,#0c131d25 100%);}
+  .ankauf-faq,.service-visit {grid-template-columns:minmax(0,1fr);}
+  .faq-intro h2 {max-width:20ch;}
+  .process-step {grid-template-columns:39px minmax(0,1fr);column-gap:16px;row-gap:10px;padding:22px 0;}
+  .process-step p {grid-column:2;}
+  .service-closing {flex-direction:column;align-items:flex-start;}
+  .service-closing .actions {width:100%;max-width:360px;}
+  .service-list .service-row {gap:12px;padding:21px 0;}
+}
+@media (max-width:500px) {
+  .showroom-hero .hero-bottom {gap:8px;align-items:flex-start;}
+  .showroom-hero .hero-bottom span,.showroom-disclosure {font-size:10px;}
+  .faq-item button {padding:18px 2px;gap:15px;}
+}
+
+/* Current integration state, not a simulated connection. */
+.integration-stack {display:grid;gap:18px;}
+.integration-stack .crm-panel h2 {display:flex;align-items:center;gap:9px;}
+.integration-stack .integration-summary {margin:0 0 18px;max-width:70ch;}
+.integration-row {display:grid;grid-template-columns:minmax(135px,.75fr) minmax(0,1.5fr) auto;gap:22px;align-items:center;padding:20px 0;border-top:1px solid #dce5ed;}
+.integration-row h3 {font-size:1.04rem;letter-spacing:-.02em;color:#14283a;margin-bottom:8px;}
+.integration-row p {margin:0;font-size:.9rem;}
+.integration-row small {display:block;margin-top:8px;color:#516779;font-size:.8rem;line-height:1.5;}
+.integration-row .admin-action {display:inline-flex;align-items:center;gap:6px;justify-content:center;text-align:center;}
+.integration-state {display:inline-block;border:1px solid #d8e1e9;background:#f0f3f6;color:#41576b;border-radius:20px;font-size:.72rem;padding:5px 9px;font-weight:650;}
+.integration-stack .crm-panel>a.admin-action {display:inline-flex;gap:8px;align-items:center;margin-top:16px;}
+@media (max-width:850px) {.integration-row {grid-template-columns:minmax(0,1fr);gap:10px;}.integration-row .admin-action{justify-self:start;}}

@@ -166,3 +166,7 @@ dist/
 # Stock media is licensed; copy privately at deployment.
 public/media/hero-desktop.*
 .impeccable/
+
+# Local Firebase Functions secrets and configuration
+.secret.local
+.secret.*
