@@ -3,6 +3,7 @@ import {type Vehicle,money} from './types';
 import {vehicleFacts,vehicleName,equipmentList,currencyCents,financing} from './vehicleData';
 import {VEHICLE_PLACEHOLDER,vehiclePhotoSources} from './vehiclePhoto';
 import {dealer} from './dealer';
+import {hasVehiclePrice,vehiclePriceLabel} from './vehiclePrice';
 export async function imageData(url:string,transparent=false){
  const result=await fetch(url,{signal:AbortSignal.timeout(7000)});
  if(!result.ok)throw Error('Image unavailable');
@@ -35,8 +36,8 @@ export async function downloadVehiclePDF(v:Vehicle){
  pdf.setFillColor(232,239,246);pdf.roundedRect(14,y,182,89,3,3,'F');
  if(lead)fit(lead,17,y+3,176,83);y+=94;
  if(!original){write('Fahrzeugfotos folgen in Kürze.',14,y,8,false,muted);y+=7}
- pdf.setFillColor(...navy);pdf.roundedRect(14,y,182,20,3,3,'F');write('KAUFPREIS',20,y+8,8,true,[255,255,255]);if(v.taxLabel){const tax=lines(v.taxLabel,90,8);write(tax[0]||'',20,y+14,8,false,[255,255,255])}
- pdf.setFont('helvetica','bold');pdf.setFontSize(23);pdf.setTextColor(...gold);pdf.text(money(v.price),190,y+13,{align:'right'});y+=29;
+ pdf.setFillColor(...navy);pdf.roundedRect(14,y,182,20,3,3,'F');write('KAUFPREIS',20,y+8,8,true,[255,255,255]);if(hasVehiclePrice(v.price)&&v.taxLabel){const tax=lines(v.taxLabel,90,8);write(tax[0]||'',20,y+14,8,false,[255,255,255])}
+ pdf.setFont('helvetica','bold');pdf.setFontSize(hasVehiclePrice(v.price)?23:19);pdf.setTextColor(...gold);pdf.text(vehiclePriceLabel(v.price),190,y+13,{align:'right'});y+=29;
  heading('Fahrzeugdaten');
  const facts=vehicleFacts(v);
  for(let i=0;i<facts.length;i+=2){const row=facts.slice(i,i+2),heights=row.map(([,val])=>lines(val,80,10,true).length);const h=8+Math.max(...heights)*4;space(h);row.forEach(([key,val],j)=>{const x=14+j*94;write(key.toUpperCase(),x,y,7.5,false,muted);lines(val,80,10,true).forEach((l,k)=>write(l,x,y+5+k*4,10,true));pdf.setDrawColor(212,222,230);pdf.line(x,y+h-2,x+88,y+h-2)});y+=h}
@@ -45,7 +46,7 @@ export async function downloadVehiclePDF(v:Vehicle){
  const eq=equipmentList(v);
  if(eq.length){for(let i=0;i<eq.length;i+=2){const row=eq.slice(i,i+2),heights=row.map(s=>lines(s,80,9).length);const h=Math.max(...heights)*4.5+3;space(h);row.forEach((s,j)=>{const x=14+j*94;pdf.setFillColor(...blue);pdf.circle(x+1.5,y-1.5,.9,'F');lines(s,80,9).forEach((l,k)=>write(l,x+5,y+k*4.5,9))});y+=h}}else paragraph('Ausstattungsdetails werden auf Anfrage ergänzt.');
  y+=6;heading('Beschreibung');paragraph(v.description||'Eine ausführliche Fahrzeugbeschreibung folgt. Für weitere Informationen sprechen Sie uns bitte an.');
- if(v.financeMode!=='none'){y+=6;heading('Finanzierung & Leasing');if(v.financeMode!=='leasing'){const down=Math.round(v.price*(v.financeDownPct??20)/100),balloon=Math.round(v.price*Math.min(v.financeBalloonPct??0,100-(v.financeDownPct??20))/100),months=v.financeMonths??60,annual=v.financeAnnual??0;const r=financing(v.price,down,balloon,months,annual);paragraph('Rechenannahme: '+months+' Monate, '+annual+' % Sollzins p. a., Anzahlung '+money(down)+', Schlussrate '+money(balloon)+'. Rechnerische Rate '+currencyCents(r.payment)+' pro Monat.');}
+ if(hasVehiclePrice(v.price)&&v.financeMode!=='none'){y+=6;heading('Finanzierung & Leasing');if(v.financeMode!=='leasing'){const down=Math.round(v.price*(v.financeDownPct??20)/100),balloon=Math.round(v.price*Math.min(v.financeBalloonPct??0,100-(v.financeDownPct??20))/100),months=v.financeMonths??60,annual=v.financeAnnual??0;const r=financing(v.price,down,balloon,months,annual);paragraph('Rechenannahme: '+months+' Monate, '+annual+' % Sollzins p. a., Anzahlung '+money(down)+', Schlussrate '+money(balloon)+'. Rechnerische Rate '+currencyCents(r.payment)+' pro Monat.');}
  if(v.financeMode==='leasing'||v.financeMode==='both')paragraph('Leasing-Orientierungswerte: '+(v.leaseMonthly!=null?currencyCents(v.leaseMonthly)+' monatlich':'auf Anfrage')+(v.leaseMonths?' · '+v.leaseMonths+' Monate':'')+(v.leaseDown!=null?' · Sonderzahlung '+money(v.leaseDown):'')+(v.leaseKmYear!=null?' · '+v.leaseKmYear.toLocaleString('de-DE')+' km/Jahr':''));
  if(v.financeNote)paragraph(v.financeNote);paragraph('Unverbindliche Rechenhilfe, kein Kredit- oder Leasingangebot. Tatsächliche Konditionen auf Anfrage.',9)}
  y+=5;heading('Ihr Kontakt');paragraph('Automobilzentrum Hildesheim');paragraph(dealer.address+', '+dealer.city);paragraph('Telefon: '+dealer.phone+'  |  E-Mail: '+dealer.email);paragraph('Instagram: @amz.hildesheim');

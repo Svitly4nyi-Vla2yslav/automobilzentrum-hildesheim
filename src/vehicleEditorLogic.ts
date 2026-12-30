@@ -13,9 +13,9 @@ export function vehicleSaveIssue(v: Partial<Vehicle>): EditorIssue | null {
     return {step: 0, message: 'Bitte prüfen Sie Marke, Modell, Baujahr, Kilometerstand, Kraftstoff, Getriebe, Karosserie und Leistung.'};
   }
   if (!validNumber(v.price, 0, 10_000_000, false)) {
-    return {step: 3, message: 'Bitte geben Sie einen gültigen Verkaufspreis ein.'};
+    return {step: 3, message: 'Bitte geben Sie einen gültigen Verkaufspreis ein oder wählen Sie „Preis auf Anfrage“.'};
   }
-  if ((!v.financeMode || v.financeMode === 'finance' || v.financeMode === 'both') &&
+  if ((v.price ?? 0) > 0 && (!v.financeMode || v.financeMode === 'finance' || v.financeMode === 'both') &&
       (v.financeDownPct || 0) + (v.financeBalloonPct || 0) > 100) {
     return {step: 3, message: 'Anzahlung und Schlussrate dürfen zusammen nicht mehr als 100 % betragen.'};
   }

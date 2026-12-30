@@ -965,3 +965,8 @@ html:has(.site-scroll-progress)::-webkit-scrollbar {display:none}
 
 /* A missing-photo sign must stay completely legible, including on hover. */
 img[data-vehicle-placeholder="true"] {object-fit:contain!important;transform:none!important;background:#08121c}
+
+/* A missing asking price remains a clear, readable label in every card. */
+.vehicle-card-end .price-on-request{font-size:clamp(.95rem,1.3vw,1.2rem);white-space:normal;text-align:right;color:var(--gold);line-height:1.2}
+.summary-price.price-on-request{font-size:clamp(1.65rem,2.4vw,2.2rem);color:var(--gold)}
+.vehicle-mobile-dock .price-on-request{white-space:normal;font-size:clamp(.85rem,3.8vw,1.05rem);line-height:1.15;color:var(--gold)}

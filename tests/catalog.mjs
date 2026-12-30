@@ -58,4 +58,29 @@ try {
   if(process.env.CAPTURE_CATALOG){await mkdir('/tmp/amz-catalog',{recursive:true});await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await p.screenshot({path:'/tmp/amz-catalog/detail-'+viewport.width+'.png'});}
   console.log('Passed catalog, gallery, finance, PDF, inquiry, related cars:',viewport.width);await p.close();
  }
+ // Price on request: a listing with no photos and old financing defaults.
+ const p=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
+ const unpriced={...real,_id:'test-unpriced',make:'Toyota',model:'Yaris',price:0,photos:[],financeMode:'both',leaseMonthly:299,taxLabel:'MwSt. ausweisbar'};
+ await p.route('**/api/vehicles',r=>r.fulfill({json:[unpriced,real]}));
+ await p.route('**/api/vehicles/test-unpriced',r=>r.fulfill({json:unpriced}));
+ await p.goto(base+'/fahrzeuge');await p.locator('.vehicle-card').first().waitFor();
+ const unknownCard=p.locator('.vehicle-card').filter({hasText:'Toyota Yaris'});
+ assert.match(await unknownCard.innerText(),/Preis auf Anfrage/);
+ await p.getByLabel('Sortieren nach').selectOption('price');
+ assert.match(await p.locator('.vehicle-card').last().innerText(),/Toyota Yaris/);
+ await p.getByLabel('Sortieren nach').selectOption('price-desc');
+ assert.match(await p.locator('.vehicle-card').last().innerText(),/Toyota Yaris/);
+ await p.getByRole('button',{name:/Filter/}).click();
+ await p.getByLabel('Preis',{exact:true}).selectOption('25000');
+ assert.equal(await unknownCard.count(),0);
+ await p.getByLabel('Preis',{exact:true}).selectOption('on-request');
+ assert.equal(await p.locator('.vehicle-card').count(),1);
+ await p.getByRole('button',{name:/Fahrzeuge anzeigen/}).click();
+ await unknownCard.click();await p.locator('.vehicle-summary').waitFor();
+ assert.equal(await p.locator('.summary-price').innerText(),'Preis auf Anfrage');
+ assert.equal(await p.locator('.vehicle-mobile-dock strong').innerText(),'Preis auf Anfrage');
+ assert.equal(await p.locator('#finanzierung,#leasing,.summary-finance').count(),0);
+ assert.equal(await p.locator('.summary-actions').getByRole('link',{name:'Preis anfragen'}).count(),1);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390);
+ await p.close();
 }finally{await browser.close();await server.close()}

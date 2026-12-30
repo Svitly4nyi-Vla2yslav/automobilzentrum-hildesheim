@@ -178,3 +178,29 @@ test('universal vehicle placeholder is display-only, and real photos take priori
   assert.equal(vehicleSaveIssue({...draft,status:'available',photos:[]}),null);
   assert.deepEqual(vehiclePhotoSources(actual),actual.slice(1));
 });
+
+import {vehiclePriceLabel,hasVehiclePrice,matchesVehiclePrice,compareVehiclePrices} from '../src/vehiclePrice.ts';
+test('unpriced vehicles can be published and never show a zero euro purchase price',()=>{
+ assert.equal(vehicleSaveIssue({...draft,price:0,status:'available',photos:[],financeDownPct:90,financeBalloonPct:50}),null);
+ assert.equal(vehicleSaveIssue({...draft,price:undefined,status:'available'})?.step,3);
+ for(const price of [0,undefined,null,NaN,-1,Infinity]){
+  assert.equal(hasVehiclePrice(price),false);
+  assert.equal(vehiclePriceLabel(price),'Preis auf Anfrage');
+  assert.equal(matchesVehiclePrice(price,'10000'),false);
+  assert.equal(matchesVehiclePrice(price,'on-request'),true);
+  assert.equal(matchesVehiclePrice(price,''),true);
+ }
+ assert.equal(hasVehiclePrice(19900),true);
+ assert.match(vehiclePriceLabel(19900),/19\.900/);
+ assert.match(vehiclePriceLabel(19900.25),/19\.900,25/);
+ assert.equal(matchesVehiclePrice(19900,'20000'),true);
+ assert.equal(matchesVehiclePrice(19900,'10000'),false);
+ assert.equal(matchesVehiclePrice(19900,'on-request'),false);
+ assert.deepEqual([0,30000,19900].sort((a,b)=>compareVehiclePrices(a,b)),[19900,30000,0]);
+ assert.deepEqual([0,19900,30000].sort((a,b)=>compareVehiclePrices(a,b,true)),[30000,19900,0]);
+ const inventory=summarizeInventory([{...draft,status:'available',price:0},{...draft,status:'available'}]);
+ assert.equal(inventory.counts.available,2);
+ assert.equal(inventory.unpricedCount,1);
+ assert.equal(inventory.offerValue,19900);
+ assert.equal(inventory.catalogValue,19900);
+});
