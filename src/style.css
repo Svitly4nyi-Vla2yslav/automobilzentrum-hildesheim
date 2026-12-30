@@ -954,3 +954,13 @@ footer .studio-credit:hover{color:var(--gold)}
 .integration-state {display:inline-block;border:1px solid #d8e1e9;background:#f0f3f6;color:#41576b;border-radius:20px;font-size:.72rem;padding:5px 9px;font-weight:650;}
 .integration-stack .crm-panel>a.admin-action {display:inline-flex;gap:8px;align-items:center;margin-top:16px;}
 @media (max-width:850px) {.integration-row {grid-template-columns:minmax(0,1fr);gap:10px;}.integration-row .admin-action{justify-self:start;}}
+
+/* The public site's document scroll remains functional; its progress appears in the header. */
+html:has(.site-scroll-progress) {scrollbar-width:none;scroll-padding-bottom:var(--cookie-bar-height,0px)}
+html:has(.site-scroll-progress)::-webkit-scrollbar {display:none}
+.site-scroll-progress {position:absolute;inset:auto 0 0;height:2px;background:var(--gold,#ffd34b);transform-origin:left center;pointer-events:none;z-index:2}
+
+.legal {max-width:1000px;margin-inline:auto;overflow-wrap:anywhere}
+.legal h2 {font-size:clamp(1.25rem,2.7vw,1.8rem);line-height:1.35}
+.legal p {max-width:74ch;line-height:1.75}
+.legal a {text-underline-offset:3px}

@@ -73,7 +73,7 @@ export default function AboutPage() {
         <p>Seit 2012 wächst aus der Begeisterung für Automobile eine Geschichte, die in Hildesheim zu Hause ist. Heute verbinden wir Fahrzeughandel und persönlichen Service – mit dem Blick nach vorn.</p>
         <a className="about-jump" href="#geschichte">Unsere Geschichte entdecken <ArrowDown size={20}/></a>
       </div>
-      <div className="hero-bottom"><span><MapPin size={18}/> {dealer.address} · {dealer.city}</span><small>KI-Illustration · Symbolbild</small></div>
+      <div className="hero-bottom"><span><MapPin size={18}/> {dealer.address} · {dealer.city}</span><small>Symbolbild</small></div>
     </section>
 
     <section id="geschichte" className="about-origin about-shell" aria-labelledby="origin-title">

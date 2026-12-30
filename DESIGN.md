@@ -20,3 +20,5 @@ Refresh: compact responsive wordmark with original swept A; translucent oversize
 2026-12-29: Independent headline reveals and staggered supporting copy; Ankauf FAQ with keyboard-accessible accordion; Leistungen hero uses the user-supplied AI showroom illustration, explicitly labelled as a visualization. Visit hours are drawn from existing AMZ dealer data. Admin integration cards disclose unconnected channels; no credentials or simulated status.
 
 2026-12-29: Über uns is a separate editorial story in the existing AMZ visual system: actual on-location photographs, 2012 origin, event and signage coverage, distinct planned showroom images, and a keyboard-operable photo viewer. The future project and rental are not presented as open. See docs/about-story.md.
+
+2026-12-30: About story images use smaller, proportion-preserving previews with four-edge feathering; the expanded originals are unaffected. A narrow yellow header progress line replaces the public document scrollbar. Cookie consent is a nonblocking, late-entry dark-blue bottom strip, with equal-weight choices and accessible settings; no optional tracking is currently integrated.

@@ -24,7 +24,7 @@ try {
     await page.goto('http://127.0.0.1:5187/leistungen');
     assert.match(await page.locator('.showroom-hero img').getAttribute('src'),/amz-showroom.webp/);
     await page.locator('.showroom-hero img').evaluate(img=>img.decode());
-    assert.equal(await page.locator('.showroom-disclosure').innerText(),'KI-Visualisierung · Symbolbild');
+    assert.equal(await page.locator('.showroom-disclosure').innerText(),'Visualisierung des geplanten Autozentrums');
     assert.equal(await page.locator('.process-step').count(),4);
     await page.getByRole('heading',{name:'In vier Schritten zu Ihrem Fahrzeug.'}).scrollIntoViewIfNeeded();
     await page.waitForFunction(()=>document.querySelector('#process-title')?.dataset.revealState==='entered');

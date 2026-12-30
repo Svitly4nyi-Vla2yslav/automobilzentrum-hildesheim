@@ -42,9 +42,15 @@
 .about-photo { margin: 0; min-width: 0; }
 .about-photo-trigger {
   border: 0; padding: 0; display: block; position: relative; width: 100%;
-  background: #111b26; color: white; overflow: hidden; border-radius: 12px;
+  background: transparent; color: white; overflow: hidden; border-radius: 0;
 }
-.about-photo-trigger img { display: block; width:100%; height:auto; transition: transform .65s var(--ease); }
+.about-photo-trigger img {
+  display:block; width:100%; height:auto;
+  mask-image:linear-gradient(90deg,transparent 0%,#000 9%,#000 91%,transparent 100%),
+    linear-gradient(0deg,transparent 0%,#000 8%,#000 92%,transparent 100%);
+  mask-composite:intersect;
+  transition:filter .35s var(--ease);
+}
 .about-photo-expand {
   display:grid; place-items:center; position:absolute; bottom:14px; right:14px;
   border: 1px solid #ffffff63; background:#0b1524d9; color:white; width:42px;height:42px;border-radius:50%;
@@ -59,14 +65,14 @@
 .about-year { grid-area:year; font-size:clamp(5rem,10vw,9.7rem); font-weight:650; color:var(--gold); line-height:.97; letter-spacing:-.04em; }
 .about-year span { display:block; font-size:1rem; font-weight:600; color:var(--muted); letter-spacing:0; margin-top:16px; }
 .about-origin-text { grid-area:story; }
-.about-origin-photo { grid-area:photo; max-width:330px; }
+.about-origin-photo { grid-area:photo; max-width:290px; }
 .about-origin-text .about-inline-link { margin-top:20px; }
 .about-milestones { background:#131e2a; padding-block:clamp(72px,9vw,126px); border-block:1px solid #b7c8da19; }
 .about-milestones h2 { max-width:none; }
 .about-awards {
   display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr); gap:clamp(2rem,8vw,8rem); align-items:center; margin-top:clamp(2rem,6vw,4.5rem);
 }
-.about-awards-photo { max-width:460px; }
+.about-awards-photo { max-width:355px; }
 .about-awards-copy time, .about-sign-copy time { display:block; color:#ffda65; font-size:.89rem; font-weight:650; margin-bottom:15px; }
 .about-awards-copy .about-inline-link { margin-top:20px; }
 .about-sign-copy {
@@ -74,7 +80,7 @@
   margin-top:clamp(68px,10vw,140px); padding-top:clamp(35px,5vw,58px); border-top:1px solid var(--line);
 }
 .about-sign-copy p { margin-top:0; }
-.about-sign-gallery { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(10px,2vw,24px); margin-top:34px; }
+.about-sign-gallery { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(10px,2vw,24px); margin:34px auto 0; max-width:940px; }
 .about-social-link { margin-top:25px; }
 .about-future { padding-block:clamp(75px,9vw,126px); }
 .about-future-head { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr); gap:clamp(24px,6vw,80px); align-items:end; margin-bottom:40px; }
@@ -82,6 +88,9 @@
 .about-future-number span { font-size:.47em; letter-spacing:0; }
 .about-future-number small { display:block; color:var(--muted); font-size:.92rem; font-weight:400; line-height:1.5; letter-spacing:0; white-space:normal; margin-top:12px; }
 .about-future-caption, .about-plan-gallery { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(18px,4vw,48px); }
+.about-future-lead {width:min(100%,800px);margin-inline:auto;}
+.about-future-lead figcaption {text-align:center;}
+.about-plan-gallery {max-width:960px;margin-inline:auto;}
 .about-future-caption {margin-block:14px 36px;}
 .about-future-caption strong { color:#ffda65; }
 .about-press { border-top:1px solid var(--line); margin-top:50px; padding-top:28px; display:flex; justify-content:space-between; gap:30px; align-items:center; }
@@ -111,7 +120,7 @@
   @keyframes about-opening-copy {from{opacity:0;translate:0 14px;}to{opacity:1;translate:0;}}
 }
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
-  .about-photo-trigger:hover img {transform:scale(1.025);}
+  .about-photo-trigger:hover img {filter:brightness(1.08);}
   .about-jump:hover svg {transform:translateY(4px);}
   .about-inline-link:hover svg {transform:translate(3px,-3px);}
 }
@@ -131,14 +140,14 @@
   .about-hero .hero-bottom { align-items:flex-end; gap:10px; }
   .about-hero .hero-bottom small {font-size:.65rem; max-width:24ch;}
   .about-origin { grid-template-areas:"year" "story" "photo"; grid-template-rows:auto; }
-  .about-origin-photo {max-width:min(100%,380px);}
+  .about-origin-photo {max-width:min(100%,270px);}
   .about-origin,.about-awards,.about-sign-copy,.about-future-head,.about-future-caption {grid-template-columns:1fr;gap:22px;}
   .about-origin-text h2 {max-width:100%;}
   .about-year {font-size:5.7rem;}
   .about-year span {margin-top:8px;}
-  .about-awards-photo {width:min(100%,460px);}
+  .about-awards-photo {width:min(100%,310px);}
   .about-sign-gallery {grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;}
-  .about-sign-gallery .about-photo:last-child {grid-column:1 / -1; width:78%; justify-self:center;}
+  .about-sign-gallery .about-photo:last-child {grid-column:1 / -1; width:min(63%,235px); justify-self:center;}
   .about-sign-copy {align-items:start;}
   .about-future-number {justify-self:start;white-space:normal;}
   .about-future-caption {margin-block:0 26px;gap:0;}
