@@ -83,4 +83,23 @@ try {
  assert.equal(await p.locator('.summary-actions').getByRole('link',{name:'Preis anfragen'}).count(),1);
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390);
  await p.close();
+ // Most recent listing activity wins by default on both listing surfaces.
+ const activityPage=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});
+ const recent=new Date(Date.now()-24*60*60*1000).toISOString();
+ const latest=new Date(Date.now()-60*1000).toISOString();
+ const oldDate=new Date(Date.now()-30*24*60*60*1000).toISOString();
+ const newCar={...real,_id:'new-car',make:'BMW',model:'NEU',createdAt:recent,updatedAt:recent};
+ const updatedCar={...real,_id:'updated-car',make:'Toyota',model:'Yaris',createdAt:oldDate,updatedAt:latest,price:0,photos:[]};
+ const olderCar={...real,_id:'old-car',createdAt:oldDate,updatedAt:oldDate};
+ await activityPage.route('**/api/vehicles',r=>r.fulfill({json:[olderCar,newCar,updatedCar]}));
+ await activityPage.goto(base+'/fahrzeuge');await activityPage.locator('.vehicle-card').first().waitFor();
+ assert.deepEqual(await activityPage.locator('.vehicle-card h3').allTextContents(),['Toyota Yaris','BMW NEU','Audi A4 Avant']);
+ assert.equal(await activityPage.locator('.vehicle-card').first().locator('[data-activity="updated"]').innerText(),'AKTUALISIERT');
+ assert.equal(await activityPage.locator('.vehicle-card').nth(1).locator('[data-activity="new"]').innerText(),'NEU');
+ assert.equal(await activityPage.locator('.vehicle-card').last().locator('.vehicle-activity-ribbon').count(),0);
+ await activityPage.getByLabel('Sortieren nach').selectOption('price');
+ assert.match(await activityPage.locator('.vehicle-card').last().innerText(),/Toyota Yaris/);
+ await activityPage.goto(base);await activityPage.locator('.vehicle-carousel .vehicle-card').first().waitFor();
+ assert.match(await activityPage.locator('.vehicle-carousel .vehicle-card').first().innerText(),/Toyota Yaris/);
+ await activityPage.close();
 }finally{await browser.close();await server.close()}

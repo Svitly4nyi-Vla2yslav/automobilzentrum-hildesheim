@@ -204,3 +204,28 @@ test('unpriced vehicles can be published and never show a zero euro purchase pri
  assert.equal(inventory.offerValue,19900);
  assert.equal(inventory.catalogValue,19900);
 });
+
+import {newestVehicleActivity,vehicleActivityBadge,vehicleActivityTime,VEHICLE_ACTIVITY_BADGE_MS} from '../src/vehicleActivity.ts';
+test('recently updated vehicles precede newer but unchanged listings, without mutating stock',()=>{
+ const now=Date.parse('2026-12-30T12:00:00Z');
+ const iso=(offset)=>new Date(now-offset).toISOString();
+ const old={_id:'old',createdAt:iso(30*86400000),updatedAt:iso(20*86400000)};
+ const fresh={_id:'fresh',createdAt:iso(60000),updatedAt:iso(60000)};
+ const changed={...old,_id:'changed',updatedAt:iso(1000)};
+ const missing={_id:'undated'};
+ const cars=[old,fresh,missing,changed];
+ assert.deepEqual(newestVehicleActivity(cars).map(v=>v._id),['changed','fresh','old','undated']);
+ assert.deepEqual(cars.map(v=>v._id),['old','fresh','undated','changed']);
+ assert.equal(vehicleActivityBadge(changed,now),'updated');
+ assert.equal(vehicleActivityBadge(fresh,now),'new');
+ assert.equal(vehicleActivityBadge(old,now),null);
+ assert.equal(vehicleActivityBadge(missing,now),null);
+ assert.equal(vehicleActivityBadge({...fresh,demo:true},now),null);
+ assert.equal(vehicleActivityBadge({createdAt:iso(1000)},now),'new');
+ assert.equal(vehicleActivityBadge({createdAt:iso(VEHICLE_ACTIVITY_BADGE_MS)},now),null);
+ assert.equal(vehicleActivityBadge({createdAt:'not a date',updatedAt:'bad'},now),null);
+ assert.equal(vehicleActivityTime({createdAt:iso(1000),updatedAt:'invalid'}),now-1000);
+ assert.equal(vehicleActivityBadge({createdAt:iso(-86400000)},now),null);
+ // A later edit refreshes the badge after it expired.
+ assert.equal(vehicleActivityBadge({...old,updatedAt:iso(1000)},now),'updated');
+});

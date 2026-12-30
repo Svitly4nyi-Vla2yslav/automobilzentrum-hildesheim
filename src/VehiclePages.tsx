@@ -1,24 +1,40 @@
 import {useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
 import {Link,useParams} from 'react-router-dom';
 import {ArrowUpRight,ArrowLeft,ArrowRight,Car,SlidersHorizontal,Phone,WhatsappLogo,FilePdf,Images,X,CaretLeft,CaretRight,Check,SteeringWheel} from '@phosphor-icons/react';
-import {api,money,makes,fuels,gears,type Vehicle} from './types';
+import {api,money,makes,fuels,gears,firebaseEnabled,type Vehicle} from './types';
 import {dealer} from './dealer';
 import VehicleImage,{VehiclePhoto} from './VehicleImage';
 import {vehiclePhotoSources} from './vehiclePhoto';
+import {vehicleActivityBadge,vehicleActivityLabels} from './vehicleActivity';
 import {vehiclePriceLabel,hasVehiclePrice,matchesVehiclePrice,compareVehiclePrices,PRICE_ON_REQUEST} from './vehiclePrice';
 import {vehicleName,registration,km,power,vehicleFacts,equipmentList,visibleStock,currencyCents,financing} from './vehicleData';
 
 export function useStock(){
  const [vehicles,setVehicles]=useState<Vehicle[]>([]),[error,setError]=useState(''),[loading,setLoading]=useState(true);
- useEffect(()=>{let mounted=true;api<Vehicle[]>('/vehicles').then(v=>mounted&&setVehicles(visibleStock(v))).catch(()=>mounted&&setError('Der Fahrzeugbestand ist zurzeit nicht verfügbar.')).finally(()=>mounted&&setLoading(false));return()=>{mounted=false}},[]);
+ useEffect(()=>{
+  let mounted=true,stop:undefined|(()=>void);
+  const loaded=(rows:Vehicle[])=>{if(mounted){setVehicles(visibleStock(rows));setError('');setLoading(false)}};
+  const failed=()=>{if(mounted){setError('Der Fahrzeugbestand ist zurzeit nicht verfügbar.');setLoading(false)}};
+  if(firebaseEnabled){
+   void import('./firebaseApi').then(({watchPublicVehicles})=>{if(mounted)stop=watchPublicVehicles(loaded,failed)}).catch(failed);
+  }else{
+   const refresh=()=>void api<Vehicle[]>('/vehicles').then(loaded).catch(failed);
+   refresh();window.addEventListener('focus',refresh);
+   stop=()=>window.removeEventListener('focus',refresh);
+  }
+  return()=>{mounted=false;stop?.()};
+ },[]);
  return {vehicles,error,loading};
 }
 export function PreviewNotice({vehicles}:{vehicles:Vehicle[]}){
  return vehicles.some(v=>v.demo)?<p className="stock-preview-notice" role="note">Katalogvorschau – Fahrzeugdaten und Preise dienen der Darstellung, keine Verkaufsangebote.</p>:null;
 }
 export function VehicleCard({v}:{v:Vehicle}){
- return <Link className="vehicle-card" data-reveal="card" to={'/fahrzeuge/'+encodeURIComponent(v._id)} aria-label={vehicleName(v)+' – Details'}>
+ const activity=vehicleActivityBadge(v);
+ const label=activity?vehicleActivityLabels[activity]:'';
+ return <Link className="vehicle-card" data-reveal="card" to={'/fahrzeuge/'+encodeURIComponent(v._id)} aria-label={vehicleName(v)+' – Details'+(label?' · '+label:'')}>
   <VehicleImage vehicle={v}/>
+  {activity&&<span className="vehicle-activity-ribbon" data-activity={activity} aria-hidden="true"><span>{label}</span></span>}
   <div className="vehicle-card-body">
    <h3>{vehicleName(v)}</h3>
    <p className="vehicle-card-trim">{v.trim||v.fuel+' · '+v.body}</p>
@@ -48,7 +64,7 @@ export function Catalog(){
  return <>
   <section className="catalog-intro"><div className="catalog-intro-copy"><p className="vehicle-kicker">Automobilzentrum Hildesheim</p><h1>Finden Sie Ihr<br/>nächstes <span>Fahrzeug.</span></h1><p>Entdecken Sie unseren Bestand und finden Sie das Auto, das zu Ihnen passt.</p><a href="#fahrzeugsuche" className="catalog-jump">Zum Fahrzeugbestand <ArrowRight size={18}/></a></div><div className="catalog-intro-media" aria-hidden="true"/></section>
   <section className="section catalog-section" id="fahrzeugsuche">
-   <div className="catalog-results-head"><p aria-live="polite"><strong>{loading?'–':filtered.length}</strong> {filtered.length===1?'Fahrzeug':'Fahrzeuge'}</p><label>Sortieren nach<select value={sort} onChange={e=>setSort(e.target.value)}><option value="new">Neueste zuerst</option><option value="price">Preis aufsteigend</option><option value="price-desc">Preis absteigend</option><option value="mileage">Geringster Kilometerstand</option><option value="year">Neueste Zulassung</option></select></label></div>
+   <div className="catalog-results-head"><p aria-live="polite"><strong>{loading?'–':filtered.length}</strong> {filtered.length===1?'Fahrzeug':'Fahrzeuge'}</p><label>Sortieren nach<select value={sort} onChange={e=>setSort(e.target.value)}><option value="new">Neueste / aktualisierte zuerst</option><option value="price">Preis aufsteigend</option><option value="price-desc">Preis absteigend</option><option value="mileage">Geringster Kilometerstand</option><option value="year">Neueste Zulassung</option></select></label></div>
    <PreviewNotice vehicles={vehicles}/>
    <div className="catalog-layout">
     <aside className="catalog-filters">

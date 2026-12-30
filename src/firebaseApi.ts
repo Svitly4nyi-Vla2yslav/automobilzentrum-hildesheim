@@ -9,6 +9,7 @@ import {requestPasswordReset} from './passwordReset';
 import {deleteInquiryData} from './inquiryDeletion';
 import {completeStaffLogin,isStaffRole,isRequestRole,decisionRole,type StaffRequest,type GoogleStaffResult} from './staffLogin';
 import {demoVehicles} from './demoVehicles';
+import {newestVehicleActivity} from './vehicleActivity';
 import {assertImageBytes,validatePhotos,MAX_VEHICLE_PHOTOS,MAX_PHOTO_BYTES,normalizeDownloadedImage} from './imageFiles';
 import type {Vehicle,Inquiry} from './types';
 
@@ -105,7 +106,50 @@ async function viewVehicle(id:string,d:Record<string,any>):Promise<Vehicle>{
   const paths:string[]=Array.isArray(d.photoPaths)?d.photoPaths:[];
   // Retain index alignment if an image was lost or access was changed.
   const photos=await Promise.all(paths.map(p=>getDownloadURL(ref(storage,'vehicles/'+id+'/'+p)).catch(()=>'')));
-  return {...d,_id:id,photos,photoPaths:paths,createdAt:d.createdAt?.toDate?.().toISOString()||''} as Vehicle;
+  return {...d,_id:id,photos,photoPaths:paths,createdAt:d.createdAt?.toDate?.().toISOString()||'',updatedAt:d.updatedAt?.toDate?.().toISOString()||''} as Vehicle;
+}
+// Public reads must remain limited to 100 documents per query (Firestore rules).
+// Live pages follow the same document order/cursors as collect(). If a page
+// boundary changes, recreate only the subsequent subscriptions.
+export function watchPublicVehicles(onStock:(rows:Vehicle[])=>void,onError:()=>void){
+  type Page={cursorId:string;stop:()=>void;revision:number;views:Map<string,Promise<Vehicle>>;rows?:Vehicle[]};
+  const pages:Page[]=[];
+  let active=true;
+  const discardAfter=(index:number)=>{
+    for(const page of pages.splice(index+1)){page.stop();page.views.clear()}
+  };
+  const publish=()=>{
+    if(!active||pages.some(p=>!p.rows))return;
+    const rows=[...new Map(pages.flatMap(p=>p.rows!).map(v=>[v._id,v])).values()];
+    onStock(newestVehicleActivity(rows));
+  };
+  function subscribe(index:number,cursor?:QueryDocumentSnapshot){
+    const page:Page={cursorId:cursor?.id||'',stop:()=>{},revision:0,views:new Map()};
+    pages[index]=page;
+    page.stop=onSnapshot(query(collection(db,'vehicles'),where('status','==','available'),limit(100),...(cursor?[startAfter(cursor)]:[])),snapshot=>{
+      if(!active||pages[index]!==page)return;
+      const revision=++page.revision;
+      page.rows=undefined;
+      const last=snapshot.size===100?snapshot.docs.at(-1):undefined;
+      if(last&&pages[index+1]?.cursorId!==last.id){discardAfter(index);subscribe(index+1,last)}
+      else if(!last)discardAfter(index);
+      // Re-resolve photos only for changed documents.
+      for(const change of snapshot.docChanges()){
+        if(change.type==='removed')page.views.delete(change.doc.id);
+        else page.views.set(change.doc.id,viewVehicle(change.doc.id,change.doc.data()));
+      }
+      const rows=snapshot.docs.map(d=>{
+        let view=page.views.get(d.id);
+        if(!view){view=viewVehicle(d.id,d.data());page.views.set(d.id,view)}
+        return view;
+      });
+      Promise.all(rows).then(values=>{
+        if(active&&pages[index]===page&&revision===page.revision){page.rows=values;publish()}
+      }).catch(()=>{if(active&&pages[index]===page&&revision===page.revision)onError()});
+    },()=>{++page.revision;if(active&&pages[index]===page)onError()});
+  }
+  subscribe(0);
+  return ()=>{active=false;discardAfter(-1)};
 }
 async function saveVehicle(id:string|undefined,init?:RequestInit){
   await staff();const {payload,files}=bodyForm(init),parsed=vehicleSchema.parse(payload);
@@ -115,6 +159,12 @@ async function saveVehicle(id:string|undefined,init?:RequestInit){
   const previous:string[]=old?.data()?.photoPaths||[];
   const kept=parsed.photoPaths??previous;if(kept.some(p=>!previous.includes(p))||new Set(kept).size!==kept.length)throw Error('Ungültige Fotoauswahl.');
   validatePhotos(files,kept.length,MAX_VEHICLE_PHOTOS);
+  // A save with unchanged listing data and photos should not promote the card.
+  if(old?.exists()&&!files.length){
+    const previousFields=vehicleSchema.safeParse(old.data());
+    if(previousFields.success&&JSON.stringify({...previousFields.data,photoPaths:previous})===JSON.stringify({...parsed,photoPaths:kept}))
+      return viewVehicle(target.id,old.data());
+  }
   const ext=await Promise.all(files.map(assertImageBytes)),uploaded:string[]=[];
   try{
     for(let i=0;i<files.length;i++){const name=crypto.randomUUID()+'.'+ext[i];await uploadBytes(ref(storage,'vehicles/'+target.id+'/'+name),files[i],{contentType:files[i].type});uploaded.push(name)}
@@ -153,7 +203,7 @@ export async function firebaseApi(url:string,init?:RequestInit):Promise<unknown>
  const method=init?.method||'GET';
  if(url==='/vehicles'&&method==='GET'){
   const rows=await collect('vehicles',where('status','==','available'));
-  const data=await Promise.all(rows.map(r=>viewVehicle(r.id,r.data())));return data.sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
+  const data=await Promise.all(rows.map(r=>viewVehicle(r.id,r.data())));return newestVehicleActivity(data);
  }
  if(url.startsWith('/vehicles/')&&method==='GET'){
   const id=decodeURIComponent(url.slice('/vehicles/'.length)),r=await getDoc(doc(db,'vehicles',id));
@@ -179,7 +229,7 @@ export async function firebaseApi(url:string,init?:RequestInit):Promise<unknown>
   return {count};
  }
  if(url==='/admin/vehicles'&&method==='GET'){
-  await staff();const rows=await collect('vehicles');return Promise.all(rows.map(r=>viewVehicle(r.id,r.data())));
+  await staff();const rows=await collect('vehicles');return newestVehicleActivity(await Promise.all(rows.map(r=>viewVehicle(r.id,r.data()))));
  }
  if(url==='/admin/vehicles'&&method==='POST')return saveVehicle(undefined,init);
  if(url.startsWith('/admin/vehicles/')){

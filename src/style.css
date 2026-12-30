@@ -970,3 +970,11 @@ img[data-vehicle-placeholder="true"] {object-fit:contain!important;transform:non
 .vehicle-card-end .price-on-request{font-size:clamp(.95rem,1.3vw,1.2rem);white-space:normal;text-align:right;color:var(--gold);line-height:1.2}
 .summary-price.price-on-request{font-size:clamp(1.65rem,2.4vw,2.2rem);color:var(--gold)}
 .vehicle-mobile-dock .price-on-request{white-space:normal;font-size:clamp(.85rem,3.8vw,1.05rem);line-height:1.15;color:var(--gold)}
+
+
+/* Elegant folded gold corner ribbon; isolated from image sizing and card hover. */
+.vehicle-activity-ribbon{position:absolute;z-index:2;inset:0 auto auto 0;width:124px;height:124px;border-radius:inherit;overflow:hidden;pointer-events:none}
+.vehicle-activity-ribbon>span{display:grid;place-items:center;position:absolute;top:35px;left:-41px;width:180px;height:27px;transform:rotate(-45deg);background:linear-gradient(112deg,#9b6915 3%,#e0ad35 24%,#fff0a5 49%,#f7cf57 69%,#aa7415 100%);color:#241906;border-block:1px solid #ffebac;box-shadow:0 3px 8px #0005,inset 0 1px 3px #fff9;font-size:.67rem;font-weight:800;letter-spacing:.085em;text-transform:uppercase;line-height:1;text-align:center;white-space:nowrap;transition:filter .25s ease}
+.vehicle-card:hover .vehicle-activity-ribbon>span,.vehicle-card:focus-visible .vehicle-activity-ribbon>span{filter:brightness(1.09)}
+@media(max-width:500px){.vehicle-activity-ribbon{width:117px;height:117px}.vehicle-activity-ribbon>span{top:33px;left:-43px;height:26px;font-size:.64rem;letter-spacing:.065em}}
+@media(prefers-reduced-motion:reduce){.vehicle-activity-ribbon>span{transition:none}}
