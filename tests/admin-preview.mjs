@@ -57,7 +57,7 @@ try{
  await p.getByRole('button',{name:'ABS',exact:true}).click(); // leave one selected feature, intentionally no confirmation
  await p.getByRole('button',{name:'Fahrzeug veröffentlichen'}).click();
  await p.getByText('Fahrzeug veröffentlicht. Jetzt im Fahrzeugbestand sichtbar.').waitFor();
- assert.match(saved,/"status":"available"/);assert.match(saved,/"equipment":"ESP \/ ESC"/);
+ assert.match(saved,/"status":"available"/);assert.match(saved,/"equipment":"ESP \/ ESC"/);assert.doesNotMatch(saved,/vehicle-photos-coming-soon/);
  await p.getByRole('button',{name:'Übersicht',exact:true}).click();
  await p.getByRole('button',{name:/Katalogwert.*41\.900/}).waitFor();
  assert.match(await p.locator('.crm-metrics').innerText(),/Verfügbar\s+2/);

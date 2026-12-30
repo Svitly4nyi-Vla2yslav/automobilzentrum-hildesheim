@@ -9,4 +9,3 @@ export const demoVehicles:Vehicle[]=[
   {_id:'demo-skoda-octavia',make:'Škoda',model:'Octavia Combi 1.5 TSI',year:2021,mileage:70400,fuel:'Benzin',transmission:'Schaltgetriebe',price:18990,power:150,color:'Weiß',body:'Kombi',description:'Katalogvorschau. Ausstattungsdetails und tatsächliche Verfügbarkeit werden nach Erfassung des Fahrzeugbestands ergänzt.',status:'available',photos:[],demo:true},
   {_id:'demo-toyota-yaris',make:'Toyota',model:'Yaris Hybrid',year:2023,mileage:32100,fuel:'Hybrid',transmission:'Automatik',price:17990,power:116,color:'Blau',body:'Kleinwagen',description:'Katalogvorschau. Ausstattungsdetails und tatsächliche Verfügbarkeit werden nach Erfassung des Fahrzeugbestands ergänzt.',status:'available',photos:[],demo:true},
 ];
-export function placeholderFor(body:string){return '/media/vehicle-placeholder-'+(['SUV','Van','Transporter'].includes(body)?'suv':body==='Kleinwagen'?'compact':'sedan')+'.webp'}

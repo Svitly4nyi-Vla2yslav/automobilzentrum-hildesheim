@@ -8,7 +8,6 @@ import Admin from './Admin';
 import BrandLogo,{LogoGlow} from './BrandLogo';
 import {Catalog,Detail,VehicleCard,useStock,StockState,PreviewNotice} from './VehiclePages';
 import PhotoUpload from './PhotoUpload';
-import {placeholderFor} from './demoVehicles';
 import {dealer} from './dealer';
 import {BrandMarquee, SocialLinks, Hours, ContactDetails, HomeContact, PurchaseServices, Reviews} from './HomeSections';
 import {useScrollReveal} from './scrollReveal';

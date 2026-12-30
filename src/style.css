@@ -494,7 +494,6 @@ header.solid{background-color:rgba(9,17,26,.76);-webkit-backdrop-filter:blur(14p
 @media(prefers-reduced-motion:reduce){header{transition:none}}
 .desktop-nav a,.header-social a,.menu-toggle{text-shadow:0 1px 9px #000b}
 .car-picture{position:relative}
-.vehicle-image-label{position:absolute;left:12px;bottom:12px;border-radius:20px;padding:5px 10px;background:#0a111de6;color:#edf4fc;font-size:11px;font-weight:650;z-index:1}
 .demo-label{display:inline-flex;margin:5px 0;color:#ffe589;background:#66501b55;padding:5px 10px;border-radius:99px;font-size:.73rem;font-weight:700}
 .vehicle-detail-image{position:relative;aspect-ratio:var(--vehicle-photo-ratio)}.vehicle-detail-image img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border-radius:18px}
 .photo-upload{margin-top:22px;display:grid;gap:12px}.photo-upload .upload{margin:0;padding:24px 12px}.photo-upload>small{font-size:.77rem;color:#91a7bb}
@@ -549,7 +548,6 @@ footer .studio-credit:hover{color:var(--gold)}
 .vehicle-card-end{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;padding-top:5px}
 .vehicle-card-end strong{font-size:clamp(1.12rem,1.6vw,1.45rem);white-space:nowrap;color:#f2f6fc}
 .vehicle-details-link{display:inline-flex;align-items:center;gap:6px;color:var(--gold);font-size:.86rem;font-weight:700}
-.vehicle-image-label{font-size:.68rem;color:#dce7f1;background:#0a111dce;bottom:10px;left:10px;font-weight:500}
 .catalog-intro{min-height:420px;display:grid;align-items:center;position:relative;isolation:isolate;overflow:hidden;padding:145px 6% 60px;background:#0e1721}
 .catalog-intro-copy{position:relative;max-width:1470px;width:100%;margin:auto;z-index:1}
 .catalog-intro-media{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0b141f 5%,#0b141fe9 32%,#0b141f50 100%),linear-gradient(0deg,#0c131d 0%,transparent 55%),url('/media/branded-hero.webp') right 42%/cover}
@@ -732,11 +730,11 @@ footer .studio-credit:hover{color:var(--gold)}
 .crm-table{border:1px solid #dce4ec;background:#fff;border-radius:12px;overflow:auto}
 .crm-table table{min-width:650px;width:100%;border-collapse:collapse}
 .crm-table th{color:#5d7287;font-size:.74rem;background:#edf3f8;text-align:left;padding:13px 15px;white-space:nowrap}.crm-table td{padding:14px 15px;border-bottom:1px solid #e1e9f0;color:#203548;font-size:.88rem}
-.crm-table .admin-vehicle-cell img{width:82px;height:55px;object-fit:cover;border-radius:8px}.crm-table .admin-vehicle-cell small{display:block;color:#6b8193;font-size:.74rem;margin-top:5px}
+.crm-table .admin-vehicle-cell img{width:82px;aspect-ratio:var(--vehicle-photo-ratio);height:auto;object-fit:contain;flex-shrink:0;border-radius:8px}.crm-table .admin-vehicle-cell small{display:block;color:#6b8193;font-size:.74rem;margin-top:5px}
 .crm-status{padding:5px 9px;border-radius:99px;background:#e8edf2;color:#435567;font-size:.76rem;font-weight:650;white-space:nowrap}
 .crm-status.available{background:#e1f3e7;color:#246240}.crm-status.reserved{background:#fff0c4;color:#785b07}.crm-status.sold{background:#e3eaf9;color:#38598e}.crm-empty{padding:18px}
 .crm-inquiries{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.inquiry-panel p{color:#536b81;overflow-wrap:anywhere}.inquiry-panel dl{margin:15px 0;display:grid;gap:10px}.inquiry-panel dl>div{display:block;padding:7px 0;border-bottom:1px solid #e3eaf0}.inquiry-panel dt{font-size:.73rem;color:#647c8e}.inquiry-panel dd{margin:3px 0;color:#203747;white-space:pre-wrap;overflow-wrap:anywhere}
-.crm-media-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.crm-media-grid img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px;margin-bottom:12px}.crm-media-grid h3{font-size:1rem}.crm-media-grid p{font-size:.82rem;color:#668096;margin:7px 0 13px}.crm-media-grid .admin-action{margin:3px 3px 3px 0}
+.crm-media-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.crm-media-grid img{display:block;width:100%;aspect-ratio:var(--vehicle-photo-ratio);object-fit:contain;border-radius:10px;margin-bottom:12px}.crm-media-grid h3{font-size:1rem}.crm-media-grid p{font-size:.82rem;color:#668096;margin:7px 0 13px}.crm-media-grid .admin-action{margin:3px 3px 3px 0}
 .editor-heading p{color:#5e7387;font-size:.85rem;margin-top:5px}
 .editor-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;border-bottom:1px solid #dce5ed;padding-bottom:18px;margin-bottom:22px}
 .editor-steps button{display:flex;align-items:center;justify-content:center;gap:7px;padding:12px 6px;border:1px solid #dce4ee;background:#f8fafc;color:#5a7187;border-radius:10px;font-size:.8rem;cursor:pointer}
@@ -964,3 +962,6 @@ html:has(.site-scroll-progress)::-webkit-scrollbar {display:none}
 .legal h2 {font-size:clamp(1.25rem,2.7vw,1.8rem);line-height:1.35}
 .legal p {max-width:74ch;line-height:1.75}
 .legal a {text-underline-offset:3px}
+
+/* A missing-photo sign must stay completely legible, including on hover. */
+img[data-vehicle-placeholder="true"] {object-fit:contain!important;transform:none!important;background:#08121c}

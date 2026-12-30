@@ -3,7 +3,8 @@ import {Link,useParams} from 'react-router-dom';
 import {ArrowUpRight,ArrowLeft,ArrowRight,Car,SlidersHorizontal,Phone,WhatsappLogo,FilePdf,Images,X,CaretLeft,CaretRight,Check,SteeringWheel} from '@phosphor-icons/react';
 import {api,money,makes,fuels,gears,type Vehicle} from './types';
 import {dealer} from './dealer';
-import VehicleImage from './VehicleImage';
+import VehicleImage,{VehiclePhoto} from './VehicleImage';
+import {vehiclePhotoSources} from './vehiclePhoto';
 import {vehicleName,registration,km,power,vehicleFacts,equipmentList,visibleStock,currencyCents,financing} from './vehicleData';
 
 export function useStock(){
@@ -69,14 +70,12 @@ export function Catalog(){
  </>;
 }
 function Gallery({v}:{v:Vehicle}){
- const photos=v.photos.filter(Boolean),count=photos.length;
+ const photos=vehiclePhotoSources(v.photos),count=photos.length;
  const [index,setIndex]=useState(0),dialog=useRef<HTMLDialogElement>(null);
- const [failed,setFailed]=useState(false);
- useEffect(()=>{setFailed(false)},[index]);
  const open=(i:number)=>{setIndex(i);dialog.current?.showModal()};
  const step=(delta:number)=>setIndex(i=>(i+delta+count)%count);
  useEffect(()=>{const d=dialog.current;if(!d)return;const fn=(e:KeyboardEvent)=>{if(!d.open)return;if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}if(e.key==='ArrowRight'){e.preventDefault();step(1)}};d.addEventListener('keydown',fn);return()=>d.removeEventListener('keydown',fn)},[count]);
- if(!count)return <div className="detail-gallery-single"><VehicleImage vehicle={v} className="vehicle-detail-image"/><p className="gallery-caption">Originalfotos folgen.</p></div>;
+ if(!count)return <div className="detail-gallery-single"><VehicleImage vehicle={v} className="vehicle-detail-image"/></div>;
  return <div className="detail-gallery">
   <div className={'gallery-layout '+(count===1?'gallery-one':'')}>
    <button className="gallery-main" onClick={()=>open(0)} aria-label="Erstes Foto vergrößern"><VehicleImage vehicle={{...v,photos}} photo={0} className="gallery-picture"/><span className="gallery-count"><Images size={17}/> {count} {count===1?'Foto':'Fotos'}</span></button>
@@ -84,7 +83,7 @@ function Gallery({v}:{v:Vehicle}){
   </div>
   <button className="gallery-all" onClick={()=>open(0)}><Images size={18}/> Alle {count} Fotos ansehen <ArrowUpRight size={17}/></button>
   <dialog ref={dialog} className="gallery-dialog" onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close()}}>
-   <div className="gallery-dialog-inner"><button className="gallery-close" aria-label="Galerie schließen" onClick={()=>dialog.current?.close()}><X size={25}/></button><div className="gallery-full"><button onClick={()=>step(-1)} aria-label="Vorheriges Foto" disabled={count<2}><CaretLeft size={30}/></button>{failed?<p>Foto nicht verfügbar</p>:<img src={photos[index]} alt={vehicleName(v)+' – Foto '+(index+1)} onError={()=>setFailed(true)}/>}<button onClick={()=>step(1)} aria-label="Nächstes Foto" disabled={count<2}><CaretRight size={30}/></button></div><p>{index+1} / {count}</p><div className="dialog-thumbs">{photos.map((p,i)=><button key={i} onClick={()=>setIndex(i)} aria-label={'Foto '+(i+1)} aria-current={index===i}><img src={p} alt="" loading="lazy"/></button>)}</div></div>
+   <div className="gallery-dialog-inner"><button className="gallery-close" aria-label="Galerie schließen" onClick={()=>dialog.current?.close()}><X size={25}/></button><div className="gallery-full"><button onClick={()=>step(-1)} aria-label="Vorheriges Foto" disabled={count<2}><CaretLeft size={30}/></button><VehiclePhoto photos={photos.slice(index,index+1)} alt={vehicleName(v)+' – Foto '+(index+1)} loading="eager"/><button onClick={()=>step(1)} aria-label="Nächstes Foto" disabled={count<2}><CaretRight size={30}/></button></div><p>{index+1} / {count}</p><div className="dialog-thumbs">{photos.map((p,i)=><button key={i} onClick={()=>setIndex(i)} aria-label={'Foto '+(i+1)} aria-current={index===i}><VehiclePhoto photos={[p]} alt=""/></button>)}</div></div>
   </dialog>
  </div>;
 }

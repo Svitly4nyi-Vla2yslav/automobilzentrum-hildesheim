@@ -1,7 +1,7 @@
 import {jsPDF} from 'jspdf';
 import {type Vehicle,money} from './types';
 import {vehicleFacts,vehicleName,equipmentList,currencyCents,financing} from './vehicleData';
-import {placeholderFor} from './demoVehicles';
+import {VEHICLE_PLACEHOLDER,vehiclePhotoSources} from './vehiclePhoto';
 import {dealer} from './dealer';
 export async function imageData(url:string,transparent=false){
  const result=await fetch(url,{signal:AbortSignal.timeout(7000)});
@@ -23,9 +23,10 @@ export async function downloadVehiclePDF(v:Vehicle){
  const heading=(s:string)=>{space(14);pdf.setFillColor(...gold);pdf.rect(14,y-4,2,7,'F');write(s,20,y+1,15,true);y+=10};
  const fit=(im:Awaited<ReturnType<typeof imageData>>,x:number,top:number,w:number,h:number)=>{const scale=Math.min(w/im.width,h/im.height),dw=im.width*scale,dh=im.height*scale;pdf.addImage(im.data,im.format,x+(w-dw)/2,top+(h-dh)/2,dw,dh)};
  // Fetch actual listing photos once; inaccessible images get an explicit caption.
- const sources=v.photos.filter(Boolean);
+ const sources=vehiclePhotoSources(v.photos);
  const pictures=await Promise.all(sources.map(p=>imageData(p).catch(()=>null)));
- const lead=pictures[0]||await imageData(placeholderFor(v.body)).catch(()=>null);
+ const original=pictures.find(p=>p!==null);
+ const lead=original||await imageData(VEHICLE_PLACEHOLDER).catch(()=>null);
  const logo=await imageData('/media/logo.webp',true).catch(()=>null);
  header(true);
  if(logo)fit(logo,117,1,80,23);
@@ -33,7 +34,7 @@ export async function downloadVehiclePDF(v:Vehicle){
  if(v.demo){paragraph('Katalogvorschau - kein Verkaufsangebot.',11,true);y+=3}
  pdf.setFillColor(232,239,246);pdf.roundedRect(14,y,182,89,3,3,'F');
  if(lead)fit(lead,17,y+3,176,83);y+=94;
- if(!pictures[0]){write('Symbolbild - Originalfotos folgen.',14,y,8,false,muted);y+=7}
+ if(!original){write('Fahrzeugfotos folgen in Kürze.',14,y,8,false,muted);y+=7}
  pdf.setFillColor(...navy);pdf.roundedRect(14,y,182,20,3,3,'F');write('KAUFPREIS',20,y+8,8,true,[255,255,255]);if(v.taxLabel){const tax=lines(v.taxLabel,90,8);write(tax[0]||'',20,y+14,8,false,[255,255,255])}
  pdf.setFont('helvetica','bold');pdf.setFontSize(23);pdf.setTextColor(...gold);pdf.text(money(v.price),190,y+13,{align:'right'});y+=29;
  heading('Fahrzeugdaten');

@@ -15,7 +15,8 @@ try {
  assert.equal(await page.locator('.vehicle-card').count(),6);
  assert.equal(await page.locator('.stock-preview-notice').count(),1);
  assert.equal(await page.locator('.vehicle-card .demo-label').count(),0);
- assert.equal(await page.locator('.vehicle-image-label').count(),6);
+ assert.equal(await page.locator('.vehicle-card img[data-vehicle-placeholder="true"]').count(),6);
+ assert.match(await page.locator('.vehicle-card img[data-vehicle-placeholder="true"]').first().getAttribute('src'),/vehicle-photos-coming-soon\.webp$/);
  assert.equal(await page.locator('header').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
  await page.evaluate(()=>window.scrollTo({top:700,behavior:'instant'}));await page.locator('header.solid').waitFor();
  assert.match(await page.locator('header').evaluate(el=>getComputedStyle(el).backdropFilter),/blur\(14px\)/);
@@ -29,6 +30,8 @@ try {
  await page.locator('.vehicle-summary').waitFor();
  assert.equal(await page.locator('.stock-preview-notice').count(),1);
  assert.equal(await page.getByText('Probefahrt / Fahrzeug anfragen').count(),0);
+ assert.equal(await page.locator('.vehicle-detail-image img[data-vehicle-placeholder="true"]').count(),1);
+ assert.equal(await page.locator('.gallery-all').count(),0);
  await page.close();
  for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
   const p=await browser.newPage({viewport,reducedMotion:'reduce',acceptDownloads:true});const errors=[];p.on('pageerror',e=>errors.push(e.message));
@@ -40,6 +43,7 @@ try {
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),viewport.width);
   if(viewport.width<850){await p.getByRole('button',{name:/Filter/}).click();assert.ok(await p.locator('.filters select').first().isVisible());await p.locator('.filters select').first().selectOption('Audi');await p.getByRole('button',{name:/Fahrzeuge anzeigen|Fahrzeug[e]? anzeigen/}).click()}else{await p.locator('.filters select').first().selectOption('Audi')}
   assert.equal(await p.locator('.vehicle-card').count(),1);
+  assert.equal(await p.locator('.vehicle-card img[data-vehicle-placeholder="true"]').count(),0);
   await p.locator('.vehicle-card').first().click();await p.locator('.vehicle-summary').waitFor();
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),viewport.width);
   assert.equal(await p.locator('.vehicle-summary').evaluate(el=>getComputedStyle(el).position),viewport.width>850?'sticky':'static');

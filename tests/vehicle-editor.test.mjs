@@ -163,3 +163,18 @@ test('inquiry deletion removes attachment slots before the document and is safe 
  assert.equal(documentDeleted,true);
  await assert.rejects(deleteInquiryData(['0'],async()=>{},async()=>{throw Error('offline')}),/Bitte erneut versuchen/);
 });
+
+import {VEHICLE_PLACEHOLDER,vehiclePhotoSource,vehiclePhotoSources} from '../src/vehiclePhoto.ts';
+test('universal vehicle placeholder is display-only, and real photos take priority',()=>{
+  assert.equal(vehiclePhotoSource([]),VEHICLE_PLACEHOLDER);
+  assert.equal(vehiclePhotoSource(undefined),VEHICLE_PLACEHOLDER);
+  assert.equal(vehiclePhotoSource(['','  ']),VEHICLE_PLACEHOLDER);
+  assert.deepEqual(vehiclePhotoSources([VEHICLE_PLACEHOLDER]),[]);
+  const actual=['','/vehicle/first.webp','/vehicle/second.webp'];
+  assert.equal(vehiclePhotoSource(actual),actual[1]);
+  assert.equal(vehiclePhotoSource(actual,new Set([actual[1]])),actual[2]);
+  assert.equal(vehiclePhotoSource(actual,new Set(actual)),VEHICLE_PLACEHOLDER);
+  assert.equal(vehiclePhotoSource(['/vehicle/new.webp'],new Set(actual)),'/vehicle/new.webp');
+  assert.equal(vehicleSaveIssue({...draft,status:'available',photos:[]}),null);
+  assert.deepEqual(vehiclePhotoSources(actual),actual.slice(1));
+});
