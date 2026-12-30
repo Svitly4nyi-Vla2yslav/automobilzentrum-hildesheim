@@ -10,6 +10,7 @@ import {deleteInquiryData} from './inquiryDeletion';
 import {completeStaffLogin,isStaffRole,isRequestRole,decisionRole,type StaffRequest,type GoogleStaffResult} from './staffLogin';
 import {demoVehicles} from './demoVehicles';
 import {newestVehicleActivity} from './vehicleActivity';
+import {applyPhotoOrder,validatePhotoOrder} from './vehiclePhotoOrder.js';
 import {assertImageBytes,validatePhotos,MAX_VEHICLE_PHOTOS,MAX_PHOTO_BYTES,normalizeDownloadedImage} from './imageFiles';
 import type {Vehicle,Inquiry} from './types';
 
@@ -159,17 +160,18 @@ async function saveVehicle(id:string|undefined,init?:RequestInit){
   const previous:string[]=old?.data()?.photoPaths||[];
   const kept=parsed.photoPaths??previous;if(kept.some(p=>!previous.includes(p))||new Set(kept).size!==kept.length)throw Error('Ungültige Fotoauswahl.');
   validatePhotos(files,kept.length,MAX_VEHICLE_PHOTOS);
+  const order=validatePhotoOrder(payload.photoOrder,kept.length+files.length);
   // A save with unchanged listing data and photos should not promote the card.
   if(old?.exists()&&!files.length){
     const previousFields=vehicleSchema.safeParse(old.data());
-    if(previousFields.success&&JSON.stringify({...previousFields.data,photoPaths:previous})===JSON.stringify({...parsed,photoPaths:kept}))
+    if(previousFields.success&&JSON.stringify({...previousFields.data,photoPaths:previous})===JSON.stringify({...parsed,photoPaths:applyPhotoOrder(kept,order)}))
       return viewVehicle(target.id,old.data());
   }
   const ext=await Promise.all(files.map(assertImageBytes)),uploaded:string[]=[];
   try{
     for(let i=0;i<files.length;i++){const name=crypto.randomUUID()+'.'+ext[i];await uploadBytes(ref(storage,'vehicles/'+target.id+'/'+name),files[i],{contentType:files[i].type});uploaded.push(name)}
     const {photoPaths:_,...fields}=parsed;
-    await setDoc(target,{...fields,photoPaths:[...kept,...uploaded],createdAt:old?.data()?.createdAt||serverTimestamp(),updatedAt:serverTimestamp()});
+    await setDoc(target,{...fields,photoPaths:applyPhotoOrder([...kept,...uploaded],order),createdAt:old?.data()?.createdAt||serverTimestamp(),updatedAt:serverTimestamp()});
   }catch(e){await Promise.allSettled(uploaded.map(p=>deleteObject(ref(storage,'vehicles/'+target.id+'/'+p))));throw e}
   await Promise.allSettled(previous.filter(p=>!kept.includes(p)).map(p=>deleteObject(ref(storage,'vehicles/'+target.id+'/'+p))));
   return viewVehicle(target.id,(await getDoc(target)).data()!);

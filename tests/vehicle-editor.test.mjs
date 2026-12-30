@@ -229,3 +229,41 @@ test('recently updated vehicles precede newer but unchanged listings, without mu
  // A later edit refreshes the badge after it expired.
  assert.equal(vehicleActivityBadge({...old,updatedAt:iso(1000)},now),'updated');
 });
+
+import {initialVehiclePhotos,photoSubmission,movePhoto,applyPhotoOrder,validatePhotoOrder} from '../src/vehiclePhotoOrder.js';
+test('reordering retained photos keeps URL and Firebase path aligned, even for an unavailable image',()=>{
+ const original=initialVehiclePhotos({photos:['https://example.invalid/a','','https://example.invalid/c'],photoPaths:['a.jpg','b.jpg','c.jpg']});
+ const entries=movePhoto(original,2,0);
+ const payload=photoSubmission(entries,true);
+ assert.deepEqual(payload.photoPaths,['c.jpg','a.jpg','b.jpg']);
+ assert.deepEqual(payload.photos,['https://example.invalid/c','https://example.invalid/a','']);
+ assert.deepEqual(applyPhotoOrder(payload.photoPaths,payload.order),['c.jpg','a.jpg','b.jpg']);
+ assert.equal(original[0].path,'a.jpg');
+});
+test('newly uploaded files can become the cover or be interleaved with retained photos',()=>{
+ const stored=initialVehiclePhotos({photos:['a','b','c'],photoPaths:['a.jpg','b.jpg','c.jpg']});
+ const front={id:'new-1',kind:'new',file:new File(['front'],'front.jpg')};
+ const interior={id:'new-2',kind:'new',file:new File(['interior'],'interior.jpg')};
+ const entries=[front,stored[2],interior,stored[0],stored[1]];
+ const data=photoSubmission(entries,true);
+ assert.deepEqual(data.photos,['c','a','b']);
+ assert.deepEqual(data.photoPaths,['c.jpg','a.jpg','b.jpg']);
+ assert.deepEqual(data.files.map(f=>f.name),['front.jpg','interior.jpg']);
+ assert.deepEqual(data.order,[3,0,4,1,2]);
+ assert.deepEqual(applyPhotoOrder([...data.photoPaths,'front.jpg','interior.jpg'],data.order),['front.jpg','c.jpg','interior.jpg','a.jpg','b.jpg']);
+ // Demo/Express use the same order against image URLs.
+ assert.deepEqual(applyPhotoOrder([...data.photos,'front','interior'],data.order),['front','c','interior','a','b']);
+ assert.equal(photoSubmission(entries,false).photoPaths,undefined);
+});
+test('removing the cover promotes the next photo; removing all photos leaves the display fallback',()=>{
+ const entries=initialVehiclePhotos({photos:['a','b'],photoPaths:['a.jpg','b.jpg']});
+ assert.deepEqual(photoSubmission(entries.slice(1),true).photoPaths,['b.jpg']);
+ assert.deepEqual(photoSubmission([],true),{photos:[],photoPaths:[],files:[],order:[]});
+ assert.deepEqual(movePhoto(entries,0,-1),entries);
+});
+test('a malformed permutation cannot duplicate, skip or reference missing images',()=>{
+ for(const bad of [[0,0],[1],[],[0,2],[0,-1],[0,1.5],[0,'1'],null,{},'0,1',Array(2)])
+  assert.throws(()=>validatePhotoOrder(bad,2),/Ungültige Fotoreihenfolge/);
+ assert.deepEqual(validatePhotoOrder(undefined,2),[0,1]);
+ assert.deepEqual(applyPhotoOrder(['a','b'],[1,0]),['b','a']);
+});

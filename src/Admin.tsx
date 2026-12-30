@@ -10,6 +10,7 @@ import {vehicleName,km} from './vehicleData';
 import {newestVehicleActivity} from './vehicleActivity';
 import {hasVehiclePrice,vehiclePriceLabel} from './vehiclePrice';
 import {vehicleSaveIssue} from './vehicleEditorLogic';
+import {applyPhotoOrder} from './vehiclePhotoOrder.js';
 import {summarizeInventory} from './adminInventory';
 import StaffAccessPanel from './StaffAccessPanel';
 import InquiryAttachments from './InquiryAttachments';
@@ -77,12 +78,12 @@ export default function Admin(){
  async function resetPassword(e:FormEvent<HTMLFormElement>){e.preventDefault();if(busy||!firebaseEnabled)return;setError('');setAuthMessage('');setBusy(true);try{await api('/password-reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.trim()})});setAuthMessage('Falls ein Konto mit dieser E-Mail-Adresse existiert, erhalten Sie einen Link zum Zurücksetzen Ihres Passworts. Bitte prüfen Sie auch Ihren Spam-Ordner.')}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
  function navigate(p:string){setPage(p);setInquiryDeleteConfirm(null);if(p==='Anfragen')setInquiryFilter('all');setEditing(null);setSearch('');setStatusFilter('all');setError('');setInfo('')}
  function edit(v:Partial<Vehicle>,step=0){setPage('Fahrzeuge');setEditing({...v,photos:[...(v.photos||[])],photoPaths:v.photoPaths?[...v.photoPaths]:undefined});setEditStep(step);setError('');setInfo('')}
- async function save(v:Partial<Vehicle>,files:File[]){
+ async function save(v:Partial<Vehicle>,files:File[],photoOrder?:number[]){
   if(busy)return;setBusy(true);setError('');setInfo('');
   try{
    const issue=vehicleSaveIssue(v);if(issue)throw Error(issue.message);
-   if(demo){const added=files.map(f=>{const u=URL.createObjectURL(f);objectUrls.current.push(u);return u});const car={...blankVehicle,...v,_id:v._id||'preview-'+crypto.randomUUID(),demo:true,photos:[...(v.photos||[]),...added],createdAt:v.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()} as Vehicle;setCars(old=>v._id?old.map(x=>x._id===v._id?car:x):[car,...old]);setInfo('In dieser Demo gespeichert. Keine Veröffentlichung.')}
-   else{const fd=new FormData();fd.append('payload',JSON.stringify(v));files.forEach(f=>fd.append('photos',f));await api('/admin/vehicles'+(v._id?'/'+encodeURIComponent(v._id):''),{method:v._id?'PATCH':'POST',body:fd});setInfo(v.status==='available'?(v.demo?'Katalogvorschau veröffentlicht.':'Fahrzeug veröffentlicht. Jetzt im Fahrzeugbestand sichtbar.'):v.status==='draft'?'Entwurf gespeichert.':'Fahrzeugstatus gespeichert.');await reload();if(v.status==='available')setStatusFilter('all')}
+   if(demo){const added=files.map(f=>{const u=URL.createObjectURL(f);objectUrls.current.push(u);return u});const car={...blankVehicle,...v,_id:v._id||'preview-'+crypto.randomUUID(),demo:true,photos:applyPhotoOrder([...(v.photos||[]),...added],photoOrder),photoPaths:undefined,createdAt:v.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()} as Vehicle;setCars(old=>v._id?old.map(x=>x._id===v._id?car:x):[car,...old]);setInfo('In dieser Demo gespeichert. Keine Veröffentlichung.')}
+   else{const fd=new FormData();fd.append('payload',JSON.stringify({...v,photoOrder}));files.forEach(f=>fd.append('photos',f));await api('/admin/vehicles'+(v._id?'/'+encodeURIComponent(v._id):''),{method:v._id?'PATCH':'POST',body:fd});setInfo(v.status==='available'?(v.demo?'Katalogvorschau veröffentlicht.':'Fahrzeug veröffentlicht. Jetzt im Fahrzeugbestand sichtbar.'):v.status==='draft'?'Entwurf gespeichert.':'Fahrzeugstatus gespeichert.');await reload();if(v.status==='available')setStatusFilter('all')}
    setEditing(null);
   }catch(e){setError((e as Error).message)}finally{setBusy(false)}
  }

@@ -10,6 +10,7 @@ import { randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import { mkdir, writeFile, unlink } from "node:fs/promises";
 import path from "node:path";
 import { vehicleSchema, inquirySchema, imageExtension } from "./validation.js";
+import { applyPhotoOrder, validatePhotoOrder } from "../src/vehiclePhotoOrder.js";
 const {
   MONGODB_URI,
   SESSION_SECRET,
@@ -285,9 +286,8 @@ app.get("/api/admin/vehicles", async (req, res) =>
   res.json(await Vehicle.find().sort({ createdAt: -1 }).lean()),
 );
 async function saveVehicle(req, res) {
-  const { photos: requested, ...p } = vehicleSchema.parse(
-    JSON.parse(req.body.payload),
-  );
+  const payload = JSON.parse(req.body.payload);
+  const { photos: requested, ...p } = vehicleSchema.parse(payload);
   const old = req.params.id ? await Vehicle.findById(req.params.id) : null;
   if (req.params.id && !old)
     return res.status(404).json({ error: "Nicht gefunden." });
@@ -301,8 +301,11 @@ async function saveVehicle(req, res) {
     return res
       .status(400)
       .json({ error: "Maximal 24 gültige Fotos je Fahrzeug." });
+  let order;
+  try { order=validatePhotoOrder(payload.photoOrder,kept.length+(req.files||[]).length); }
+  catch (e) { return res.status(400).json({error:e.message}); }
   const names = await saveImages(req.files || [], publicMedia);
-  const photos = [...kept, ...names.map((n) => "/vehicle-media/" + n)];
+  const photos = applyPhotoOrder([...kept, ...names.map((n) => "/vehicle-media/" + n)],order);
   let v;
   try {
     v = old
