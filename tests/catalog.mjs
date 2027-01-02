@@ -32,6 +32,9 @@ try {
  assert.equal(await page.getByText('Probefahrt / Fahrzeug anfragen').count(),0);
  assert.equal(await page.locator('.vehicle-detail-image img[data-vehicle-placeholder="true"]').count(),1);
  assert.equal(await page.locator('.gallery-all').count(),0);
+ await page.locator('.vehicle-back').click();await page.waitForURL('**/fahrzeuge');
+ assert.equal(await page.locator('.filters select').first().inputValue(),'Audi');
+ assert.equal(await page.locator('.vehicle-card').count(),1);
  await page.close();
  for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
   const p=await browser.newPage({viewport,reducedMotion:'reduce',acceptDownloads:true});const errors=[];p.on('pageerror',e=>errors.push(e.message));
@@ -102,4 +105,66 @@ try {
  await activityPage.goto(base);await activityPage.locator('.vehicle-carousel .vehicle-card').first().waitFor();
  assert.match(await activityPage.locator('.vehicle-carousel .vehicle-card').first().innerText(),/Toyota Yaris/);
  await activityPage.close();
+ // The same photo must grow into the detail and shrink back to the same filtered card.
+ for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
+  const motionPage=await browser.newPage({viewport,reducedMotion:'no-preference'});
+  await motionPage.addInitScript(()=>{
+   if(!document.startViewTransition)return;
+   window.__amzTransitions=[];
+   const start=document.startViewTransition.bind(document);
+   const snapshot=()=>Array.from(document.querySelectorAll('.vehicle-card .car-picture,.gallery-main,.vehicle-detail-image'))
+    .map(el=>({name:getComputedStyle(el).viewTransitionName,width:el.getBoundingClientRect().width,top:el.getBoundingClientRect().top}))
+    .filter(x=>x.name!=='none'&&x.name!=='');
+   document.startViewTransition=callback=>{
+    const record={before:snapshot(),after:[],finished:false};
+    window.__amzTransitions.push(record);
+    const transition=start(async()=>{await callback();record.after=snapshot()});
+    transition.finished.then(()=>record.finished=true,()=>record.finished=true);
+    return transition;
+   };
+  });
+  const errors=[];motionPage.on('pageerror',e=>errors.push(e.message));
+  const more=related.map(v=>({...v,make:'Audi'}));
+  await motionPage.route('**/api/vehicles',r=>r.fulfill({json:[real,...more]}));
+  await motionPage.route('**/api/vehicles/test-real',r=>r.fulfill({json:real}));
+  await motionPage.goto(base+'/fahrzeuge');
+  await motionPage.locator('.vehicle-card').first().waitFor();
+  await motionPage.locator('.intro').waitFor({state:'hidden',timeout:15000});
+  if(viewport.width<850)await motionPage.getByRole('button',{name:/Filter/}).click();
+  await motionPage.locator('.filters select').first().selectOption('Audi');
+  if(viewport.width<850)await motionPage.getByRole('button',{name:/Fahrzeuge anzeigen/}).click();
+  await motionPage.getByLabel('Sortieren nach').selectOption('price');
+  const chosen=motionPage.locator('.vehicle-card').filter({hasText:'Audi A4 Avant'});
+  await chosen.scrollIntoViewIfNeeded();
+  await chosen.evaluate(el=>window.scrollTo({top:el.getBoundingClientRect().top+scrollY-180,behavior:'instant'}));
+  const oldY=await motionPage.evaluate(()=>scrollY);
+  await chosen.click();
+  await motionPage.waitForURL('**/fahrzeuge/test-real');await motionPage.locator('.vehicle-summary').waitFor();
+  if(await motionPage.evaluate(()=>typeof document.startViewTransition==='function')){
+   await motionPage.waitForFunction(()=>window.__amzTransitions?.[0]?.finished);
+   const forward=await motionPage.evaluate(()=>window.__amzTransitions[0]);
+   assert.equal(forward.before.length,1);assert.equal(forward.after.length,1);
+   assert.equal(forward.before[0].name,forward.after[0].name);
+   assert.ok(forward.after[0].width>forward.before[0].width||viewport.width<850);
+  }
+  assert.equal(await motionPage.evaluate(()=>scrollY),0);
+  await motionPage.locator('.vehicle-back').click();await motionPage.waitForURL('**/fahrzeuge');
+  await chosen.waitFor();
+  if(await motionPage.evaluate(()=>typeof document.startViewTransition==='function')){
+   await motionPage.waitForFunction(()=>window.__amzTransitions?.[1]?.finished);
+   const reverse=await motionPage.evaluate(()=>window.__amzTransitions[1]);
+   assert.equal(reverse.before[0].name,reverse.after[0].name);
+  }
+  assert.equal(await motionPage.locator('.filters select').first().inputValue(),'Audi');
+  assert.equal(await motionPage.getByLabel('Sortieren nach').inputValue(),'price');
+  assert.ok(Math.abs((await motionPage.evaluate(()=>scrollY))-oldY)<5);
+  assert.deepEqual(errors,[]);
+  // Back and forward browser history also use the captured transition.
+  await motionPage.goForward();await motionPage.locator('.vehicle-summary').waitFor();
+  await motionPage.goBack();await chosen.waitFor();
+  // Direct detail URL retains a normal navigation link without an originating card.
+  await motionPage.goto(base+'/fahrzeuge/test-real');await motionPage.locator('.vehicle-summary').waitFor();
+  assert.equal(await motionPage.locator('.vehicle-back').getAttribute('href'),'/fahrzeuge');
+  await motionPage.close();
+ }
 }finally{await browser.close();await server.close()}

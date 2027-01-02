@@ -1,5 +1,5 @@
-import {useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
-import {Link,useParams} from 'react-router-dom';
+import {useEffect,useLayoutEffect,useRef,useState,type CSSProperties,type FormEvent,type ReactNode} from 'react';
+import {Link,useLocation,useNavigate,useParams,useViewTransitionState,type Location} from 'react-router-dom';
 import {ArrowUpRight,ArrowLeft,ArrowRight,Car,SlidersHorizontal,Phone,WhatsappLogo,FilePdf,Images,X,CaretLeft,CaretRight,Check,SteeringWheel} from '@phosphor-icons/react';
 import {api,money,makes,fuels,gears,firebaseEnabled,type Vehicle} from './types';
 import {dealer} from './dealer';
@@ -9,11 +9,13 @@ import {vehicleActivityBadge,vehicleActivityLabels} from './vehicleActivity';
 import {vehiclePriceLabel,hasVehiclePrice,matchesVehiclePrice,compareVehiclePrices,PRICE_ON_REQUEST} from './vehiclePrice';
 import {vehicleName,registration,km,power,vehicleFacts,equipmentList,visibleStock,currencyCents,financing} from './vehicleData';
 
+// Keep the last public inventory in memory so returning to a card never waits for a new subscription.
+let cachedStock:Vehicle[]|undefined;
 export function useStock(){
- const [vehicles,setVehicles]=useState<Vehicle[]>([]),[error,setError]=useState(''),[loading,setLoading]=useState(true);
+ const [vehicles,setVehicles]=useState<Vehicle[]>(()=>cachedStock??[]),[error,setError]=useState(''),[loading,setLoading]=useState(cachedStock===undefined);
  useEffect(()=>{
   let mounted=true,stop:undefined|(()=>void);
-  const loaded=(rows:Vehicle[])=>{if(mounted){setVehicles(visibleStock(rows));setError('');setLoading(false)}};
+  const loaded=(rows:Vehicle[])=>{if(mounted){cachedStock=visibleStock(rows);setVehicles(cachedStock);setError('');setLoading(false)}};
   const failed=()=>{if(mounted){setError('Der Fahrzeugbestand ist zurzeit nicht verfügbar.');setLoading(false)}};
   if(firebaseEnabled){
    void import('./firebaseApi').then(({watchPublicVehicles})=>{if(mounted)stop=watchPublicVehicles(loaded,failed)}).catch(failed);
@@ -29,10 +31,38 @@ export function useStock(){
 export function PreviewNotice({vehicles}:{vehicles:Vehicle[]}){
  return vehicles.some(v=>v.demo)?<p className="stock-preview-notice" role="note">Katalogvorschau – Fahrzeugdaten und Preise dienen der Darstellung, keine Verkaufsangebote.</p>:null;
 }
+const vehiclePath=(id:string)=>'/fahrzeuge/'+encodeURIComponent(id);
+const vehicleNames=(id:string,active:boolean):CSSProperties=>{
+ // CSS custom identifiers cannot contain arbitrary vehicle-id punctuation.
+ const token=Array.from(id,c=>c.codePointAt(0)!.toString(16)).join('-');
+ return {'--vehicle-photo-transition':active?'amz-photo-'+token:'none','--vehicle-info-transition':active?'amz-info-'+token:'none'} as CSSProperties;
+};
+type VehicleOrigin=Pick<Location,'pathname'|'search'|'hash'|'key'>;
+const returnFocus=new Map<string,string>();
+function sourceLocation(location:Location):VehicleOrigin|undefined{
+ const source=location.state?.vehicleOrigin;
+ if(source&&typeof source.key==='string'&&typeof source.pathname==='string'&&typeof source.search==='string'&&typeof source.hash==='string'&&
+   (source.pathname==='/'||source.pathname==='/fahrzeuge'||/^\/fahrzeuge\/[^/]+$/.test(source.pathname)))return source;
+}
+function VehicleBack(){
+ const location=useLocation(),navigate=useNavigate(),source=sourceLocation(location);
+ const back=useRef<HTMLAnchorElement>(null);
+ useLayoutEffect(()=>{if(source)back.current?.focus({preventScroll:true})},[location.key]);
+ return <Link ref={back} to={source?source.pathname+source.search+source.hash:'/fahrzeuge'} className="vehicle-back"
+  onClick={e=>{if(source&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&!e.defaultPrevented){e.preventDefault();navigate(-1)}}}>
+   <ArrowLeft size={18}/>{source?(source.pathname.startsWith('/fahrzeuge/')?'Zurück zum vorherigen Fahrzeug':'Zurück zum Fahrzeugbestand'):'Alle Fahrzeuge'}
+ </Link>;
+}
 export function VehicleCard({v}:{v:Vehicle}){
+ const loc=useLocation(),path=vehiclePath(v._id),transitioning=useViewTransitionState(path),card=useRef<HTMLAnchorElement>(null);
+ useLayoutEffect(()=>{if(returnFocus.get(loc.key)===v._id){card.current?.focus({preventScroll:true});returnFocus.delete(loc.key)}},[loc.key,v._id]);
  const activity=vehicleActivityBadge(v);
  const label=activity?vehicleActivityLabels[activity]:'';
- return <Link className="vehicle-card" data-reveal="card" to={'/fahrzeuge/'+encodeURIComponent(v._id)} aria-label={vehicleName(v)+' – Details'+(label?' · '+label:'')}>
+ return <Link ref={card} className="vehicle-card" data-reveal="card" to={path} viewTransition={!matchMedia('(prefers-reduced-motion: reduce)').matches}
+   state={{vehicleOrigin:{pathname:loc.pathname,search:loc.search,hash:loc.hash,key:loc.key}}}
+   style={vehicleNames(v._id,transitioning)}
+   onClick={e=>{if(e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){returnFocus.set(loc.key,v._id);if(returnFocus.size>30)returnFocus.delete(returnFocus.keys().next().value!)}}}
+   aria-label={vehicleName(v)+' – Details'+(label?' · '+label:'')}>
   <VehicleImage vehicle={v}/>
   {activity&&<span className="vehicle-activity-ribbon" data-activity={activity} aria-hidden="true"><span>{label}</span></span>}
   <div className="vehicle-card-body">
@@ -54,10 +84,13 @@ function CTA({sell=false}:{sell?:boolean}){
  return <section className="vehicle-cta"><div className="vehicle-cta-inner"><div><h2 data-reveal="headline">{sell?'Zeit für einen Fahrzeugwechsel?':'Noch nicht Ihr Wunschfahrzeug gefunden?'}</h2><p data-reveal="copy" data-reveal-delay="1">{sell?'Wir bewerten Ihr bisheriges Auto persönlich und besprechen Ankauf oder Inzahlungnahme.':'Nennen Sie uns Marke, Modell, Budget und Ihre Wünsche. Wir unterstützen Sie bei der Suche nach einem passenden Fahrzeug.'}</p></div><div className="vehicle-cta-actions" data-reveal="right"><Link className="button gold-button" to={sell?'/ankauf':'/suchauftrag'}>{sell?'Fahrzeug verkaufen':'Suchauftrag aufgeben'} <ArrowUpRight size={20}/></Link>{!sell&&<a className="button outline" href={dealer.whatsapp} target="_blank" rel="noreferrer"><WhatsappLogo size={20}/> WhatsApp schreiben</a>}</div></div></section>;
 }
 const emptyFilters={make:'',model:'',price:'',fuel:'',transmission:''};
+const catalogViews=new Map<string,{filters:typeof emptyFilters;sort:string;expanded:boolean}>();
 const priceOptions=[10000,15000,20000,25000,30000,40000,50000,75000,100000];
 export function Catalog(){
  const {vehicles,loading,error}=useStock();
- const [f,setF]=useState(emptyFilters),[sort,setSort]=useState('new'),[expanded,setExpanded]=useState(false);
+ const {key}=useLocation(),saved=catalogViews.get(key);
+ const [f,setF]=useState(saved?.filters??emptyFilters),[sort,setSort]=useState(saved?.sort??'new'),[expanded,setExpanded]=useState(saved?.expanded??false);
+ useLayoutEffect(()=>{catalogViews.set(key,{filters:f,sort,expanded});if(catalogViews.size>30)catalogViews.delete(catalogViews.keys().next().value!)},[key,f,sort,expanded]);
  const filtered=vehicles.filter(v=>(!f.make||v.make===f.make)&&(!f.model||v.model.toLowerCase().includes(f.model.toLowerCase()))&&(!f.fuel||v.fuel===f.fuel)&&(!f.transmission||v.transmission===f.transmission)&&matchesVehiclePrice(v.price,f.price)).sort((a,b)=>sort==='price'?compareVehiclePrices(a.price,b.price):sort==='price-desc'?compareVehiclePrices(a.price,b.price,true):sort==='mileage'?a.mileage-b.mileage:sort==='year'?b.year-a.year:0);
  const set=(key:keyof typeof f,val:string)=>setF(x=>({...x,[key]:val}));
  const chosen=Object.values(f).filter(Boolean).length;
@@ -131,6 +164,7 @@ function InquiryForm({v}:{v:Vehicle}){
  return <section id="fahrzeuganfrage" className="vehicle-inquiry" data-reveal="rise"><div><p className="vehicle-kicker">Wir helfen gerne</p><h2>{v.demo?'Ihr Wunschfahrzeug anfragen':hasVehiclePrice(v.price)?'Anfrage zum Fahrzeug':'Preis zum Fahrzeug anfragen'}</h2><p>{vehicleName(v)}. Fragen zu Preis, Besichtigung, Inzahlungnahme oder Finanzierung beantworten wir persönlich.</p></div>{done?<div role="status" className="contact-success"><Check size={32}/><h3>Vielen Dank!</h3><p>Ihre Anfrage ist eingegangen.</p><button className="button outline" onClick={()=>setDone(false)}>Weitere Anfrage</button></div>:<form className="vehicle-inquiry-form" onSubmit={submit}><div className="vehicle-inquiry-fields"><label>Vorname *<input name="firstName" required autoComplete="given-name" maxLength={70}/></label><label>Nachname *<input name="lastName" required autoComplete="family-name" maxLength={70}/></label><label>E-Mail *<input name="email" type="email" required autoComplete="email" maxLength={160}/></label><label>Telefon (optional)<input name="phone" type="tel" autoComplete="tel" maxLength={50}/></label><label className="vehicle-message">Nachricht *<textarea name="message" rows={4} required maxLength={3000} placeholder={v.demo?'Ich suche ein Fahrzeug wie dieses …':hasVehiclePrice(v.price)?'Ich interessiere mich für dieses Fahrzeug …':'Ich möchte den Preis dieses Fahrzeugs erfahren …'}/></label></div><label className="consent"><input name="consent" type="checkbox" required/><span>Ich habe die <Link to="/datenschutz" target="_blank">Datenschutzhinweise</Link> zur Kenntnis genommen.</span></label>{error&&<p role="alert" className="error">{error}</p>}<button className="button gold-button" disabled={busy}>{busy?'Wird gesendet …':'Anfrage senden'} <ArrowRight size={20}/></button></form>}</section>;
 }
 function DetailLoaded({v}:{v:Vehicle}){
+ const transitioning=useViewTransitionState(vehiclePath(v._id));
  const {vehicles}=useStock();
  const [rate,setRate]=useState(0),[pdfBusy,setPdfBusy]=useState(false),[pdfError,setPdfError]=useState('');
  const priced=hasVehiclePrice(v.price);
@@ -140,7 +174,7 @@ function DetailLoaded({v}:{v:Vehicle}){
  const whatsapp=dealer.whatsapp+'?text='+encodeURIComponent(v.demo?'Guten Tag, ich suche ein Fahrzeug wie '+vehicleName(v)+'.':priced?'Guten Tag, ich interessiere mich für '+vehicleName(v)+'.':'Guten Tag, ich möchte den Preis für '+vehicleName(v)+' erfahren.');
  async function download(){setPdfBusy(true);setPdfError('');try{const {downloadVehiclePDF}=await import('./vehiclePdf');await downloadVehiclePDF(v)}catch{setPdfError('PDF konnte nicht erstellt werden. Bitte erneut versuchen.')}finally{setPdfBusy(false)}}
  return <>
-  <section className="section vehicle-detail-page"><Link to="/fahrzeuge" className="vehicle-back"><ArrowLeft size={18}/> Alle Fahrzeuge</Link><PreviewNotice vehicles={[v]}/>
+  <section className="section vehicle-detail-page" style={vehicleNames(v._id,transitioning)}><VehicleBack/><PreviewNotice vehicles={[v]}/>
     <div className="vehicle-detail-layout">
      <div className="vehicle-detail-main">
       <h1 className="detail-mobile-title">{vehicleName(v)}</h1>
@@ -161,8 +195,13 @@ function DetailLoaded({v}:{v:Vehicle}){
  </>;
 }
 export function Detail(){
- const {id}=useParams(),[v,setV]=useState<Vehicle>(),[error,setError]=useState(false);
- useEffect(()=>{let active=true;setV(undefined);setError(false);api<Vehicle>('/vehicles/'+encodeURIComponent(id||'')).then(r=>active&&setV(r)).catch(()=>active&&setError(true));return()=>{active=false}},[id]);
- return v?<DetailLoaded v={v} key={v._id}/>:<section className="section inner"><StockState loading={!error} error={error?'Fahrzeug nicht verfügbar.':''}/></section>;
+ const {id}=useParams();
+ return <VehicleDetail key={id} id={id??''}/>;
+}
+function VehicleDetail({id}:{id:string}){
+ const [v,setV]=useState<Vehicle|undefined>(()=>cachedStock?.find(car=>car._id===id)),[error,setError]=useState(false);
+ // Render the exact selected listing immediately, then revalidate against the public API.
+ useEffect(()=>{let active=true;api<Vehicle>('/vehicles/'+encodeURIComponent(id)).then(r=>{if(active)setV(r)}).catch(()=>{if(active){setV(undefined);setError(true)}});return()=>{active=false}},[id]);
+ return v?<DetailLoaded v={v} key={v._id}/>:<section className="section vehicle-detail-page"><VehicleBack/><StockState loading={!error} error={error?'Fahrzeug nicht verfügbar.':''}/></section>;
 }
 

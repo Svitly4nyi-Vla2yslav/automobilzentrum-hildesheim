@@ -1005,3 +1005,24 @@ img[data-vehicle-placeholder="true"] {object-fit:contain!important;transform:non
 @media (max-width:560px){.vehicle-photo-order-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.crm .vehicle-photo-order-tools .cover-choice{flex-basis:100%;order:1}.crm .vehicle-photo-order-tools .admin-action:not(.cover-choice){flex:1 1 0;min-width:0}.vehicle-photo-cover-label{font-size:.64rem;left:36px;padding:4px 5px}.vehicle-photo-order-number{left:5px;min-width:25px;padding:4px 6px}.vehicle-photo-drag{display:none}.vehicle-photo-order-meta{padding:7px 7px 0}}
 @media (max-width:340px){.vehicle-photo-order-grid{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.vehicle-photo-order-card{transition:none}}
+
+/* Bidirectional shared-element transition between the listing and its detail view.
+   Separate the cover and information panel to preserve proportions during expansion. */
+html.route-scroll-restoring{scroll-behavior:auto!important}
+.vehicle-card .car-picture,.vehicle-detail-page .gallery-main,.vehicle-detail-page .vehicle-detail-image{view-transition-name:var(--vehicle-photo-transition,none)}
+.vehicle-card-body,.vehicle-summary{view-transition-name:var(--vehicle-info-transition,none)}
+.vehicle-back{padding:9px 13px 9px 10px;border:1px solid #aebdcb43;border-radius:10px;transition:background .2s,border-color .2s,color .2s}
+.vehicle-back:hover{background:#ffcf3712;border-color:var(--gold)}
+.vehicle-back:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+@media (prefers-reduced-motion:no-preference){
+ html:active-view-transition{scroll-behavior:auto!important}
+ ::view-transition-group(*){animation-duration:480ms;animation-timing-function:cubic-bezier(.22,1,.36,1)}
+ ::view-transition-old(root){animation:amz-route-fade-out 300ms ease-out both}
+ ::view-transition-new(root){animation:amz-route-fade-in 400ms cubic-bezier(.22,1,.36,1) both}
+ @keyframes amz-route-fade-out{to{opacity:0}}
+ @keyframes amz-route-fade-in{from{opacity:0}to{opacity:1}}
+}
+@media(prefers-reduced-motion:reduce){
+ ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation-duration:0s!important;animation-delay:0s!important}
+ .vehicle-back{transition:none}
+}
